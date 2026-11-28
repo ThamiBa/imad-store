@@ -41,6 +41,12 @@ export default async function Page() {
         le serveur.
       </p>
       <p>
+        Le choix de consentement propre à l’attribution n’est plus considéré comme valide après 180
+        jours. L’expiration du lien publicitaire est contrôlée lors des visites ; des traces locales
+        peuvent subsister dans un navigateur inactif jusqu’à une nouvelle visite ou à l’effacement
+        des données du site dans ses réglages.
+      </p>
+      <p>
         Les rapports rapprochent les identifiants publicitaires des issues des commandes, sous forme
         agrégée. Le module de reporting ne transmet pas à Meta le nom, le téléphone ou l’adresse des
         clientes. Les commandes sans source fiable restent de source inconnue. Le Pixel, s’il est
