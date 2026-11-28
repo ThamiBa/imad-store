@@ -72,6 +72,8 @@ export function HomeHero({
   const direction = useRef(1);
   const previousIndex = useRef(activeIndex);
   const [stageWidth, setStageWidth] = useState(0);
+  const [viewportClearance, setViewportClearance] = useState<number>();
+  const [cardWidths, setCardWidths] = useState({ central: 0, supporting: 0 });
   const cardRatio = stageWidth < 640 ? (multiple ? 0.42 : 0.76) : multiple ? 0.36 : 0.44;
   const cards = slides.flatMap((slide, number) => {
     const slot =
@@ -86,10 +88,62 @@ export function HomeHero({
   });
   useEffect(() => {
     if (!stage.current) return;
-    const observer = new ResizeObserver(([entry]) => setStageWidth(entry.contentRect.width));
-    observer.observe(stage.current);
+    const element = stage.current;
+    const update = () => {
+      setStageWidth(element.clientWidth);
+      const cards = [...element.querySelectorAll<HTMLElement>(".hero-orbit-card")];
+      // Animated widths must not become the next resting geometry.
+      if (cards.some((card) => card.getAnimations().length > 0)) return;
+      const central = cards.find((card) => card.dataset.slot === "0");
+      const supporting = cards.find((card) => card.dataset.slot !== "0");
+      const next = {
+        central: central ? parseFloat(getComputedStyle(central).width) : 0,
+        supporting: supporting ? parseFloat(getComputedStyle(supporting).width) : 0,
+      };
+      setCardWidths((current) =>
+        current.central === next.central && current.supporting === next.supporting ? current : next,
+      );
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    for (const card of element.querySelectorAll(".hero-orbit-card")) observer.observe(card);
+    update();
     return () => observer.disconnect();
-  }, []);
+  }, [activeIndex, slides.length]);
+  // Measure only chrome outside the photos, so resizing a photo cannot feed back
+  // into this calculation. Scroll position never changes the first-screen budget.
+  useEffect(() => {
+    if (preview || !root.current) return;
+    const element = root.current;
+    const masthead = element.querySelector<HTMLElement>(".hero-editorial-masthead");
+    const heading = element.querySelector<HTMLElement>(".hero-editorial-heading");
+    const note = element.querySelector<HTMLElement>(".hero-editorial-note");
+    const header = document.querySelector<HTMLElement>(".site-header");
+    const dock = document.querySelector<HTMLElement>(".mobile-dock");
+    const update = () => {
+      const chrome = [masthead, heading, note].reduce(
+        (total, part) => total + (part?.getBoundingClientRect().height ?? 0),
+        0,
+      );
+      setViewportClearance(
+        Math.ceil(
+          element.getBoundingClientRect().top +
+            window.scrollY +
+            chrome +
+            (dock?.getBoundingClientRect().height ?? 0) +
+            28,
+        ),
+      );
+    };
+    const observer = new ResizeObserver(update);
+    for (const part of [masthead, heading, note, header, dock]) if (part) observer.observe(part);
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [preview]);
   useEffect(() => {
     const changed = previousIndex.current !== activeIndex;
     previousIndex.current = activeIndex;
@@ -98,12 +152,20 @@ export function HomeHero({
       stage.current.querySelectorAll<HTMLElement>(".hero-orbit-card"),
     ).map((card) =>
       card.animate(
-        orbitFrames(Number(card.dataset.slot), direction.current, stageWidth, card.offsetWidth),
+        orbitFrames(
+          Number(card.dataset.slot),
+          direction.current,
+          stageWidth,
+          parseFloat(getComputedStyle(card).width),
+          Number(card.dataset.slot) + direction.current === 0
+            ? cardWidths.central || undefined
+            : cardWidths.supporting || undefined,
+        ),
         { duration: 1500, easing: "cubic-bezier(.22,.68,.2,1)" },
       ),
     );
     return () => animations.forEach((animation) => animation.cancel());
-  }, [activeIndex, reducedMotion, stageWidth]);
+  }, [activeIndex, reducedMotion, stageWidth, cardWidths]);
   const playing =
     multiple && autoplay && !paused && !reducedMotion && !hovered && visible && inView;
 
@@ -174,6 +236,12 @@ export function HomeHero({
       className={`home-hero-carousel hero-editorial${minimalControls ? " hero-minimal" : ""}`}
       data-slide-count={slides.length}
       data-caption-density={richCaption ? "rich" : "normal"}
+      data-viewport-fit={preview ? undefined : "true"}
+      style={
+        viewportClearance === undefined
+          ? undefined
+          : ({ "--hero-viewport-clearance": `${viewportClearance}px` } as CSSProperties)
+      }
       data-rotation-state={
         !autoplay
           ? "manual"
@@ -244,7 +312,15 @@ export function HomeHero({
               aria-hidden={slot === 0 ? undefined : true}
               style={
                 stageWidth
-                  ? (orbitPose(slot * 120, stageWidth, stageWidth * cardRatio) as CSSProperties)
+                  ? ({
+                      ...orbitPose(
+                        slot * 120,
+                        stageWidth,
+                        (slot === 0 ? cardWidths.central : cardWidths.supporting) ||
+                          stageWidth * cardRatio,
+                      ),
+                      "--hero-arch-rise": `${((slot === 0 ? cardWidths.central : cardWidths.supporting) || stageWidth * cardRatio) / 2}px`,
+                    } as CSSProperties)
                   : undefined
               }
             >

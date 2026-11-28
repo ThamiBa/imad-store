@@ -30,6 +30,7 @@ for (const width of [320, 390, 1440]) {
         const collections = page.locator("#collections");
         const hero = page.locator(".editorial-hero");
         const frame = page.locator(".home-hero-carousel");
+        await expect(frame).toHaveAttribute("style", /--hero-viewport-clearance/);
         // The inherited inner width used to leave a 48px empty strip beside the photo.
         const frameBox = (await frame.boundingBox())!;
         const heroBox = (await hero.boundingBox())!;
@@ -52,7 +53,7 @@ for (const width of [320, 390, 1440]) {
         await expect(hero.locator(".hero-photo")).toHaveCount(1);
         await expect(hero.locator(".hero-supporting")).toHaveCount(2);
         await expect(hero.locator(".hero-photo")).toHaveAttribute("src", /sac.webp/);
-        await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", "contain");
+        await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", width >= 640 ? "cover" : "contain");
         await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "4 / 5");
         const copy = (await hero.locator(".hero-copy").boundingBox())!;
         const visual = (await hero.locator(".hero-visual").boundingBox())!;

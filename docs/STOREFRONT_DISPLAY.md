@@ -34,3 +34,15 @@ Le hero conserve la sélection et l’ordre configurés dans Contenu du site. Le
 Le cycle automatique reste de sept secondes, si activé dans le dashboard et si le navigateur n’exige pas un mouvement réduit. Le toucher et la navigation manuelle suspendent le cycle, ainsi que le focus clavier. Le survol suspend temporairement ; l’onglet masqué ou le hero hors écran suspendent aussi. Le bouton pause/reprise reste accessible au clavier ; les commandes minimales se révèlent au focus. Aucune commande ne doit être supprimée seulement pour masquer son apparence.
 
 Les cartes encadrées sont partagées par l’accueil, son aperçu privé, le catalogue et les pages de catégories. Les descriptions sont celles du marchand, nettoyées pour l’affichage et abrégées ; rien n’est inventé si elles manquent. Disponibilité, tailles, remises réelles et livraison gratuite restent présentées lorsque ces données existent. La fiche produit conserve l’ensemble des informations et le vrai choix de variante. L’affichage n’effectue aucune commande ou modification de stock.
+
+## Hauteur du hero et arche unique
+
+Le hero public mesure l’en-tête, son titre, son lien de collection et le dock tactile avant de dimensionner les photos à partir de `100svh`. La mesure ne dépend pas du défilement. Une prévisualisation privée reste indépendante du budget du premier écran public.
+
+Chaque carte a une seule bordure fine en arche. La photo n’a ni bordure, ni arrondi intérieur, ni marge blanche intermédiaire. Les informations du produit central restent sous sa photo. Les rayons supérieurs sont calculés à partir de la largeur réelle des cartes. Les mesures ignorent les largeurs d’animation en cours pour éviter une boucle de géométrie.
+
+Le cadrage du produit central est plus rapproché sur les ordinateurs de moins de 1000 px de haut. Les fichiers photo d’origine restent intacts ; les aperçus latéraux et les photos sur téléphone restent en contain. Les fenêtres extrêmement courtes gardent un défilement vertical normal pour ne pas couper le texte ou les boutons. Contrôles tactiles de 44 px au minimum et navigation clavier conservés.
+
+Régression : tests/ui/hero-viewport-fit.spec.ts couvre le premier écran, la bordure unique, la légende sous l’image, le redimensionnement après défilement et les animations. La mise en ligne reste soumise à la revue de l’aperçu demandée par le marchand.
+
+Les cartes publiques sur ordinateur occupent chacune 36 % du bandeau. La trajectoire circulaire borne son rayon à la fois par le bord disponible et par la largeur réelle des cartes, pour éviter des vides entre elles. Les informations sont centrées dans leur légende, avec un écart limité entre les couleurs et le bouton. La hauteur du premier écran et les cartes jointives sont vérifiées ensemble.
