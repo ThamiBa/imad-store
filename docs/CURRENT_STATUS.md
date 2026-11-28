@@ -1,8 +1,8 @@
 ## Hero à arche unique — aperçu en cours, 28 novembre 2026
 
-Le marchand demande une seule arche fine par carte et les informations sous la photo centrale. L’aperçu précédent côte à côte est rejeté : suppression de la seconde découpe en arche et du padding du cadre. Bordure unique, rayon supérieur dérivé de la largeur réelle et légende en dessous à tous les formats. Le budget de hauteur du premier écran, les photos source, l’ordre choisi, la rotation circulaire7s et ses pauses sont conservés. Sur ordinateur peu haut, le produit central est cadré de plus près ; les aperçus latéraux conservent la photo entière. Aucun fichier photo n’est modifié.
+Le marchand demande une seule arche fine par carte, les informations sous la photo centrale et la suppression des grands espaces. Les cadres publics occupent 36 % du bandeau chacun, et la trajectoire est bornée pour un léger chevauchement ; les informations sont regroupées sans vide avant le bouton. L’aperçu précédent côte à côte est rejeté : suppression de la seconde découpe en arche et du padding du cadre. Bordure unique, rayon supérieur dérivé de la largeur réelle et légende en dessous à tous les formats. Le budget de hauteur du premier écran, les photos source, l’ordre choisi, la rotation circulaire7s et ses pauses sont conservés. Sur ordinateur peu haut, le produit central est cadré de plus près ; les aperçus latéraux conservent la photo entière. Aucun fichier photo n’est modifié.
 
-NE PAS PUBLIER avant revue du nouvel aperçu. Aucun changement de backend, schéma, intégration ou donnée commerciale. Recette privée dans outputs/home-hero-single-arch-20261128 sur DATA.
+NE PAS PUBLIER avant revue du nouvel aperçu. Aucun changement de backend, schéma, intégration ou donnée commerciale. Recette privée dans outputs/home-hero-tight-20261128 sur DATA.
 
 ## Hero fashion à rotation circulaire — 28 novembre 2026
 

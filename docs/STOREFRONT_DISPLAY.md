@@ -44,3 +44,5 @@ Chaque carte a une seule bordure fine en arche. La photo n’a ni bordure, ni ar
 Le cadrage du produit central est plus rapproché sur les ordinateurs de moins de 1000 px de haut. Les fichiers photo d’origine restent intacts ; les aperçus latéraux et les photos sur téléphone restent en contain. Les fenêtres extrêmement courtes gardent un défilement vertical normal pour ne pas couper le texte ou les boutons. Contrôles tactiles de 44 px au minimum et navigation clavier conservés.
 
 Régression : tests/ui/hero-viewport-fit.spec.ts couvre le premier écran, la bordure unique, la légende sous l’image, le redimensionnement après défilement et les animations. La mise en ligne reste soumise à la revue de l’aperçu demandée par le marchand.
+
+Les cartes publiques sur ordinateur occupent chacune 36 % du bandeau. La trajectoire circulaire borne son rayon à la fois par le bord disponible et par la largeur réelle des cartes, pour éviter des vides entre elles. Les informations sont centrées dans leur légende, avec un écart limité entre les couleurs et le bouton. La hauteur du premier écran et les cartes jointives sont vérifiées ensemble.

@@ -28,6 +28,9 @@ for (const [width, height] of [
         const action = el.querySelector(".hero-product-link")!.getBoundingClientRect();
         const copy = el.querySelector<HTMLElement>(".hero-copy")!;
         const dock = document.querySelector(".mobile-dock")?.getBoundingClientRect();
+        const frames = [...el.querySelectorAll(".hero-orbit-card")]
+          .map((card) => card.getBoundingClientRect())
+          .sort((a, b) => a.left - b.left);
         return {
           bottom: frame.bottom + scrollY,
           limit: innerHeight - (dock?.height ?? 0),
@@ -38,6 +41,11 @@ for (const [width, height] of [
             action.bottom <= centre.bottom,
           copyFits: copy.scrollHeight <= copy.clientHeight + 1,
           cards: el.querySelectorAll(".hero-orbit-card").length,
+          gaps: frames.slice(1).map((frame, i) => frame.left - frames[i].right),
+          actionGap:
+            action.top -
+            (el.querySelector(".hero-product-colors")?.getBoundingClientRect().bottom ??
+              action.top),
           sameProduct:
             el.querySelector("h1")!.textContent ===
             el.querySelector(".hero-photo")!.getAttribute("alt"),
@@ -49,6 +57,8 @@ for (const [width, height] of [
       expect(bounds.actionInside).toBe(true);
       expect(bounds.copyFits).toBe(true);
       expect(bounds.cards).toBe(3);
+      expect(Math.max(...bounds.gaps)).toBeLessThanOrEqual(1);
+      expect(bounds.actionGap).toBeLessThanOrEqual(12);
       expect(bounds.sameProduct).toBe(true);
       expect(bounds.overflow).toBe(false);
       await expect(hero.locator(".hero-photo")).toHaveCSS(
