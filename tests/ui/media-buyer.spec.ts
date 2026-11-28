@@ -405,7 +405,7 @@ test("Successful erasure displays its receipt and resets the connection without 
   await page
     .getByRole("button", { name: "Supprimer définitivement et déconnecter", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText("Suppression terminée");
+  await expect(page.locator(".media-notice")).toContainText("Suppression terminée");
   await expect(page.getByText("Aucun compte publicitaire connecté", { exact: true })).toBeVisible();
   expect(state.writes).toHaveLength(1);
 });
