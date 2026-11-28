@@ -39,32 +39,33 @@ for (const width of [320, 390, 1440]) {
         }));
         expect(Math.abs(heroBox.x - frameBox.x - innerFrame.left)).toBeLessThan(1);
         expect(Math.abs(heroBox.width - innerFrame.width)).toBeLessThan(1);
-        await expect(hero.locator(".hero-eyebrow bdi")).toHaveText("IMAD Mode");
-        await expect(hero.getByRole("link")).toHaveCount(width < 768 ? 1 : 2);
+        await expect(frame.locator(".hero-editorial-masthead bdi")).toHaveText("IMAD Mode");
+        await expect(hero.getByRole("link")).toHaveCount(2);
         await expect(hero.locator("h1")).toHaveText("صابو تجريبي");
         await expect(hero.locator(".hero-product-link")).toHaveAccessibleName("اكتشفوا هذا المنتج");
+        await hero.locator(".hero-product-link").scrollIntoViewIfNeeded();
         await expect(hero.locator(".hero-product-link")).toBeInViewport({ ratio: 1 });
-        if (width >= 768) {
-            await expect(cta).toHaveAccessibleName("شاهدوا المجموعة كاملة");
-            await expect(cta).toBeInViewport({ ratio: 1 });
-            expect((await cta.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-        } else await expect(cta).toBeHidden();
+        await expect(cta).toHaveAccessibleName("شاهدوا المجموعة كاملة");
+        await cta.scrollIntoViewIfNeeded();
+        await expect(cta).toBeInViewport({ ratio: 1 });
+        expect((await cta.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(hero.locator(".hero-photo")).toHaveCount(1);
         await expect(hero.locator(".hero-supporting")).toHaveCount(2);
         await expect(hero.locator(".hero-photo")).toHaveAttribute("src", /sac.webp/);
         await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", "contain");
-        await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "3 / 4");
+        await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "4 / 5");
         const copy = (await hero.locator(".hero-copy").boundingBox())!;
         const visual = (await hero.locator(".hero-visual").boundingBox())!;
         expect(copy.width).toBeGreaterThan(100);
-        expect(visual.x + visual.width).toBeLessThanOrEqual(copy.x + 1);
+        expect(Math.abs(visual.x - copy.x)).toBeLessThan(1);
+        expect(copy.y).toBeGreaterThanOrEqual(visual.y + visual.height - 1);
         expect(copy.y + copy.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
         await expect(hero.locator(".hero-editorial-heading")).toBeVisible();
-        expect((await hero.boundingBox())!.height).toBeLessThan(width < 768 ? 390 : 620);
+        expect((await hero.boundingBox())!.height).toBeLessThan(width < 768 ? 640 : 1150);
         const featuredY = await page
             .locator(".featured-section")
             .evaluate((el) => el.getBoundingClientRect().top + scrollY);
-        if (width < 768) expect(featuredY).toBeLessThan(900);
+        if (width < 768) expect(featuredY).toBeLessThan(1250);
         await page.screenshot({ path: info.outputPath(`home-top-${width}.png`) });
         // Revisit an already active hash after scrolling away: this was broken with router links.
         for (let repeat = 0; repeat < (width >= 768 ? 2 : 0); repeat++) {

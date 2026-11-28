@@ -4,8 +4,9 @@ import { defaultStoreBranding } from "@imad-store/shared";
 
 import Link from "next/link";
 import { formatStoreMoney } from "@/lib/store-money";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, ArrowUpLeft } from "lucide-react";
+import { orbitPose, orbitFrames } from "@/lib/hero-orbit";
 import { ProductPhoto } from "./ProductPhoto";
 
 export type HeroSlide = {
@@ -56,15 +57,53 @@ export function HomeHero({
   const activeIndex = index % Math.max(1, slides.length);
   const active = slides[activeIndex];
   const multiple = slides.length > 1;
-  const supporting = [
-    slides[(activeIndex + slides.length - 1) % slides.length],
-    slides[(activeIndex + 1) % slides.length],
-  ].filter(
-    (slide, number, list) =>
-      slide &&
-      slide.id !== active?.id &&
-      list.findIndex((item) => item?.id === slide.id) === number,
+  // Reserve the same caption space for every slide, including real promotions/text colours.
+  const richCaption = slides.some(
+    (slide) =>
+      slide.price === undefined ||
+      (slide.compareAtPrice !== undefined &&
+        slide.price !== undefined &&
+        slide.compareAtPrice > slide.price) ||
+      slide.colors
+        ?.slice(0, 4)
+        .some((color) => !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color.value)),
   );
+  const stage = useRef<HTMLDivElement>(null);
+  const direction = useRef(1);
+  const previousIndex = useRef(activeIndex);
+  const [stageWidth, setStageWidth] = useState(0);
+  const cardRatio = stageWidth < 640 ? (multiple ? 0.42 : 0.76) : multiple ? 0.36 : 0.44;
+  const cards = slides.flatMap((slide, number) => {
+    const slot =
+      number === activeIndex
+        ? 0
+        : number === (activeIndex + 1) % slides.length
+          ? 1
+          : number === (activeIndex + slides.length - 1) % slides.length
+            ? -1
+            : null;
+    return slot === null ? [] : [{ slide, slot }];
+  });
+  useEffect(() => {
+    if (!stage.current) return;
+    const observer = new ResizeObserver(([entry]) => setStageWidth(entry.contentRect.width));
+    observer.observe(stage.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const changed = previousIndex.current !== activeIndex;
+    previousIndex.current = activeIndex;
+    if (!changed || reducedMotion || !stage.current || !stageWidth) return;
+    const animations = Array.from(
+      stage.current.querySelectorAll<HTMLElement>(".hero-orbit-card"),
+    ).map((card) =>
+      card.animate(
+        orbitFrames(Number(card.dataset.slot), direction.current, stageWidth, card.offsetWidth),
+        { duration: 1500, easing: "cubic-bezier(.22,.68,.2,1)" },
+      ),
+    );
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [activeIndex, reducedMotion, stageWidth]);
   const playing =
     multiple && autoplay && !paused && !reducedMotion && !hovered && visible && inView;
 
@@ -93,6 +132,7 @@ export function HomeHero({
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => {
+      direction.current = 1;
       setHasAdvanced(true);
       setIndex((current) => (current + 1) % slides.length);
     }, 7000);
@@ -120,10 +160,11 @@ export function HomeHero({
     return () => document.removeEventListener("pointermove", outside);
   }, []);
 
-  const move = (direction: number) => {
+  const move = (step: number) => {
+    direction.current = step;
     setPaused(true);
     setHasAdvanced(true);
-    setIndex((current) => (current + direction + slides.length) % slides.length);
+    setIndex((current) => (current + step + slides.length) % slides.length);
   };
 
   if (!active) return null;
@@ -131,6 +172,8 @@ export function HomeHero({
     <section
       ref={root}
       className={`home-hero-carousel hero-editorial${minimalControls ? " hero-minimal" : ""}`}
+      data-slide-count={slides.length}
+      data-caption-density={richCaption ? "rich" : "normal"}
       data-rotation-state={
         !autoplay
           ? "manual"
@@ -183,98 +226,131 @@ export function HomeHero({
         على الهاتف، يوقف اللمس العرض التلقائي ويمكن السحب على الصورة لتغيير المنتج. تظهر أزرار
         التنقل والإيقاف عند استخدامها بلوحة المفاتيح.
       </p>
+      <div className="hero-editorial-masthead">
+        <bdi>{brand}</bdi>
+        <span>المختارات</span>
+      </div>
       <div className="editorial-hero">
         <p className="hero-editorial-heading" dir="auto">
           {headline}
         </p>
-        {supporting.map((slide, number) => (
-          <div
-            key={slide.id}
-            className={`hero-supporting hero-supporting-${number}`}
-            aria-hidden="true"
-          >
-            <ProductPhoto
-              images={slide.images}
-              name=""
-              sizes="(max-width: 767px) 1px, 180px"
-              className="hero-supporting-photo"
-            />
-          </div>
-        ))}
-        {active.price !== undefined ? (
-          <div className="hero-copy hero-showcase-copy">
-            <p className="hero-eyebrow">
-              <span aria-hidden="true" />
-              <bdi>{brand}</bdi>
-            </p>
-            <div
-              className="hero-product-summary"
-              aria-live={playing ? "off" : "polite"}
-              aria-atomic="true"
+        <div ref={stage} className="hero-orbit-stage" data-motion="circular-3d">
+          {cards.map(({ slide, slot }) => (
+            <article
+              key={slide.id}
+              className={`hero-orbit-card${slot === 0 ? " is-central" : " hero-supporting"}`}
+              data-slot={slot}
+              data-product-id={slide.id}
+              aria-hidden={slot === 0 ? undefined : true}
+              style={
+                stageWidth
+                  ? (orbitPose(slot * 120, stageWidth, stageWidth * cardRatio) as CSSProperties)
+                  : undefined
+              }
             >
-              <div
-                key={active.id}
-                className={`hero-product-content${hasAdvanced ? " hero-copy-arrival" : ""}`}
-              >
-                <h1 dir="auto">{active.name}</h1>
-                {active.description && (
-                  <p className="hero-product-description" dir="auto">
-                    {active.description}
-                  </p>
-                )}
-                <div className="hero-price-row">
-                  <span className="hero-product-price" dir="ltr">
-                    {formatStoreMoney(active.price)}
-                  </span>
-                  {active.compareAtPrice !== undefined && active.compareAtPrice > active.price && (
-                    <del dir="ltr">{formatStoreMoney(active.compareAtPrice)}</del>
-                  )}
-                </div>
-                {!!active.colors?.length && (
-                  <div className="hero-product-colors" role="group" aria-label="الألوان المتوفرة">
-                    <span className="hero-colors-label">الألوان</span>
-                    {active.colors.slice(0, 4).map((color) => (
-                      <span
-                        key={color.value}
-                        className="hero-color-swatch"
-                        role="img"
-                        aria-label={color.label}
-                        title={color.label}
-                      >
-                        {/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color.value) ? (
-                          <i style={{ backgroundColor: color.value }} aria-hidden="true" />
-                        ) : (
-                          <span>{color.label}</span>
-                        )}
-                      </span>
-                    ))}
-                    {active.colors.length > 4 && (
-                      <span
-                        className="hero-colors-more"
-                        aria-label={`${active.colors.length - 4} ألوان إضافية`}
-                      >
-                        <bdi>+{active.colors.length - 4}</bdi>
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div className="hero-actions">
-                  <Link
-                    prefetch={false}
-                    href={active.href}
-                    className="btn-primary hero-product-link"
-                    target={preview ? "_blank" : undefined}
-                    rel={preview ? "noopener noreferrer" : undefined}
-                  >
-                    اكتشفوا هذا المنتج <ArrowUpLeft size={18} aria-hidden="true" />
-                  </Link>
-                </div>
+              <div className={slot === 0 ? "hero-visual" : "hero-supporting-visual"}>
+                <ProductPhoto
+                  images={slide.images}
+                  name={slot === 0 ? slide.name : ""}
+                  preload={slot === 0 && activeIndex === 0}
+                  eager={slot === 0 && activeIndex !== 0}
+                  sizes="(max-width: 639px) 42vw, 36vw"
+                  className={
+                    slot === 0
+                      ? `hero-photo${hasAdvanced ? " hero-photo-arrival" : ""}`
+                      : "hero-supporting-photo"
+                  }
+                />
               </div>
+              {slot === 0 &&
+                (slide.price !== undefined ? (
+                  <div className="hero-copy hero-showcase-copy">
+                    <div
+                      className="hero-product-summary"
+                      aria-live={playing ? "off" : "polite"}
+                      aria-atomic="true"
+                    >
+                      <div
+                        key={slide.id}
+                        className={`hero-product-content${hasAdvanced ? " hero-copy-arrival" : ""}`}
+                      >
+                        <h1 dir="auto">{slide.name}</h1>
+                        {slide.description && (
+                          <p className="hero-product-description" dir="auto">
+                            {slide.description}
+                          </p>
+                        )}
+                        <div className="hero-price-row">
+                          <span className="hero-product-price" dir="ltr">
+                            {formatStoreMoney(slide.price)}
+                          </span>
+                          {slide.compareAtPrice !== undefined &&
+                            slide.compareAtPrice > slide.price && (
+                              <del dir="ltr">{formatStoreMoney(slide.compareAtPrice)}</del>
+                            )}
+                        </div>
+                        {!!slide.colors?.length && (
+                          <div
+                            className="hero-product-colors"
+                            role="group"
+                            aria-label="الألوان المتوفرة"
+                          >
+                            <span className="hero-colors-label">الألوان</span>
+                            {slide.colors.slice(0, 4).map((color) => (
+                              <span
+                                key={color.value}
+                                className="hero-color-swatch"
+                                role="img"
+                                aria-label={color.label}
+                                title={color.label}
+                              >
+                                {/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color.value) ? (
+                                  <i style={{ backgroundColor: color.value }} aria-hidden="true" />
+                                ) : (
+                                  <span>{color.label}</span>
+                                )}
+                              </span>
+                            ))}
+                            {slide.colors.length > 4 && (
+                              <span
+                                className="hero-colors-more"
+                                aria-label={`${slide.colors.length - 4} ألوان إضافية`}
+                              >
+                                <bdi>+{slide.colors.length - 4}</bdi>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className="hero-actions">
+                          <Link
+                            prefetch={false}
+                            href={slide.href}
+                            className="btn-primary hero-product-link"
+                            target={preview ? "_blank" : undefined}
+                            rel={preview ? "noopener noreferrer" : undefined}
+                          >
+                            اكتشفوا هذا المنتج <ArrowUpLeft size={18} aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  children
+                ))}
+            </article>
+          ))}
+          {multiple && minimalControls && (
+            <div className="hero-image-arrows" dir="ltr">
+              <button type="button" onClick={() => move(-1)} aria-label="المنتج السابق">
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => move(1)} aria-label="المنتج التالي">
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
             </div>
-          </div>
-        ) : (
-          children
-        )}
+          )}
+        </div>
         <aside className="hero-editorial-note">
           {introduction && <p dir="auto">{introduction}</p>}
           {collectionHref.startsWith("#") ? (
@@ -293,27 +369,6 @@ export function HomeHero({
             </Link>
           )}
         </aside>
-        <div className="hero-visual">
-          <ProductPhoto
-            key={active.id}
-            images={active.images}
-            name={active.name}
-            preload={activeIndex === 0}
-            eager={activeIndex !== 0}
-            sizes="(max-width: 767px) 48vw, (max-width: 1280px) 34vw, 400px"
-            className={`hero-photo${hasAdvanced ? " hero-photo-arrival" : ""}`}
-          />
-          {multiple && minimalControls && (
-            <div className="hero-image-arrows" dir="ltr">
-              <button type="button" onClick={() => move(-1)} aria-label="المنتج السابق">
-                <ChevronLeft size={20} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => move(1)} aria-label="المنتج التالي">
-                <ChevronRight size={20} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
       </div>
       {multiple && (
         <div className="hero-carousel-bar">
@@ -348,6 +403,7 @@ export function HomeHero({
                     aria-label={`عرض المنتج ${number + 1} من ${slides.length}`}
                     aria-pressed={number === activeIndex}
                     onClick={() => {
+                      direction.current = number < activeIndex ? -1 : 1;
                       setPaused(true);
                       setHasAdvanced(true);
                       setIndex(number);

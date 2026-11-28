@@ -1,3 +1,11 @@
+## Hero fashion circulaire
+
+Le hero affiche jusqu’à trois produits distincts sur ordinateur et téléphone. Le produit central porte ses propres informations dans le même cadre. La géométrie `hero-orbit.ts` calcule une trajectoire circulaire en profondeur, bornée pour laisser les images latérales dans la scène ; les animations natives durent 1,5 seconde et sont annulées proprement lors d’un changement rapide ou d’une préférence de mouvement réduit. Les positions CSS sont présentes avant hydratation. Avec un seul ou deux produits, seules les photos distinctes disponibles apparaissent.
+
+La hauteur de légende est réservée selon l’ensemble des produits sélectionnés : les promotions réelles et libellés de couleur textuels disposent d’un espace supplémentaire sans saut de mise en page. Un produit unique bénéficie d’un cadre plus large, sans faux aperçus latéraux.
+
+Le cycle existant de sept secondes et les choix Contenu du site restent la source de vérité. Les commandes minimales restent accessibles au clavier, sans apparaître au simple survol. Le toucher suspend le cycle et le balayage horizontal sur la photo active change de produit. La comparaison se fait en navigateur aux formats 320, 390, 768 et 1440 px ; cela ne remplace pas une recette sur téléphone physique.
+
 ## Cartes communes : accueil, catalogue et catégories
 
 Le composant `ProductCard` propose la présentation `framed` sur l’accueil et `/shop`, y compris ses pages de catégories. `framed-product-cards.css` porte l’habillage commun ; `home-editorial.css` conserve le hero et la grille propre à l’accueil. Le catalogue garde ses filtres, ses liens de variantes et son contexte de retour. Les photos commerciales restent les fichiers existants, sans détourage ni remplacement. Les listes exclusivement composées de photos prévues carrées gardent un ratio carré ; les autres utilisent le portrait 3:4 avec `contain`.
