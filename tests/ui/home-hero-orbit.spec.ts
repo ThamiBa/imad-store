@@ -7,6 +7,7 @@ test("Native circular motion moves the three frames together and survives a quic
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/?stats_test=1");
   const hero = page.locator(".home-hero-carousel");
+  await expect(hero.locator(".is-central")).toHaveAttribute("style", /perspective/);
   await hero.getByRole("button", { name: "المنتج التالي", exact: true }).press("Enter");
   await expect
     .poll(() =>
