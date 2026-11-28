@@ -45,6 +45,12 @@ for (const width of [320, 390, 768, 1440]) {
         });
       });
       expect(geometry.every(Boolean)).toBe(true);
+      const priceIsCentred = await card.evaluate((el) => {
+        const frame = el.getBoundingClientRect();
+        const price = el.querySelector(".product-current-price")!.getBoundingClientRect();
+        return Math.abs((price.left + price.right) / 2 - (frame.left + frame.right) / 2) < 1;
+      });
+      expect(priceIsCentred).toBe(true);
       await expect(card.locator(".product-option-preview")).toContainText("الألوان");
       await expect(card.locator(".product-size-preview")).toBeVisible();
       expect(

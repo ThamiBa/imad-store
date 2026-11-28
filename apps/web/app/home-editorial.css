@@ -633,3 +633,9 @@
 .store-shell .storefront-home .home-featured-products .catalog-card-framed .product-current-price {
   text-align: center;
 }
+
+/* A wrapped column kept the amount against the left edge despite text-align. */
+.store-shell .storefront-home .home-featured-products .catalog-card-framed .card-price {
+  flex-wrap: nowrap;
+  align-content: center;
+}

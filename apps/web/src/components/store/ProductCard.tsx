@@ -44,6 +44,8 @@ export function ProductCard({
               .trim()
               .slice(0, 150)
         : "";
+    const caption =
+        summary && summary !== name ? summary : p.category?.nameAr || p.category?.nameFr || "";
     const preferredColors = preferredColor
         ? (catalogColorValues(preferredColor) ?? []).map((color) => color.toLowerCase())
         : undefined;
@@ -108,9 +110,9 @@ export function ProductCard({
                         <p
                             className="card-description"
                             dir="auto"
-                            aria-hidden={!summary || summary === name || undefined}
+                            aria-hidden={!caption || undefined}
                         >
-                            {summary === name ? "" : summary}
+                            {caption}
                         </p>
                     )}
                     <p className="card-price" dir="ltr">
