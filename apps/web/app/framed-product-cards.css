@@ -87,6 +87,7 @@
   .catalog-card-framed
   .card-price {
   position: relative;
+  width: 100%;
   flex-direction: column;
   justify-content: center;
   align-items: center;
