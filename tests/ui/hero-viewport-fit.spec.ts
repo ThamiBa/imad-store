@@ -18,7 +18,6 @@ for (const [width, height] of [
     await page.evaluate(() => document.fonts.ready);
     const hero = page.locator(".home-hero-carousel");
     await expect(hero).toHaveAttribute("style", /--hero-viewport-clearance/);
-    if (width >= 1024) await expect(hero).toHaveAttribute("data-landscape-fit", "true");
     for (let selected = 1; selected <= 3; selected++) {
       await hero
         .getByRole("button", { name: `عرض المنتج ${selected} من 3`, exact: true })
@@ -52,7 +51,15 @@ for (const [width, height] of [
       expect(bounds.cards).toBe(3);
       expect(bounds.sameProduct).toBe(true);
       expect(bounds.overflow).toBe(false);
-      await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", "contain");
+      await expect(hero.locator(".hero-photo")).toHaveCSS(
+        "object-fit",
+        width >= 640 && height <= 1000 ? "cover" : "contain",
+      );
+      await expect(hero.locator(".hero-visual")).toHaveCSS("border-radius", "0px");
+      await expect(hero.locator(".is-central")).toHaveCSS("padding", "0px");
+      const photo = (await hero.locator(".hero-visual").boundingBox())!;
+      const caption = (await hero.locator(".hero-copy").boundingBox())!;
+      expect(Math.abs(caption.y - photo.y - photo.height)).toBeLessThan(1);
     }
   });
 }
@@ -64,33 +71,27 @@ test("Resizing after scrolling retains the chosen product and the first-screen h
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?stats_test=1");
   const hero = page.locator(".home-hero-carousel");
-  await expect(hero).toHaveAttribute("data-landscape-fit", "true");
   await hero.getByRole("button", { name: "عرض المنتج 2 من 3", exact: true }).press("Enter");
   const destination = await hero.locator(".hero-product-link").getAttribute("href");
   await page.evaluate(() => scrollTo({ top: 500, behavior: "instant" }));
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(hero).not.toHaveAttribute("data-landscape-fit");
   await expect(hero.locator(".hero-product-link")).toHaveAttribute("href", destination!);
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await expect
     .poll(() => hero.evaluate((el) => el.getBoundingClientRect().bottom))
     .toBeLessThan(780);
   await page.setViewportSize({ width: 1470, height: 756 });
-  await expect(hero).toHaveAttribute("data-landscape-fit", "true");
   await expect(hero.locator(".hero-product-link")).toHaveAttribute("href", destination!);
   await expect
     .poll(() => hero.evaluate((el) => el.getBoundingClientRect().bottom))
     .toBeLessThan(756);
 });
 
-test("The compact 3D rotation smoothly exchanges the central and supporting frame widths", async ({
-  page,
-}) => {
+test("The single-arch cards rotate together without a frame-size jump", async ({ page }) => {
   await page.setViewportSize({ width: 1470, height: 756 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/?stats_test=1");
   const hero = page.locator(".home-hero-carousel");
-  await expect(hero).toHaveAttribute("data-landscape-fit", "true");
   await expect(hero.locator(".is-central")).toHaveAttribute("style", /perspective/);
   await hero.getByRole("button", { name: "المنتج التالي", exact: true }).press("Enter");
   await expect
@@ -103,13 +104,15 @@ test("The compact 3D rotation smoothly exchanges the central and supporting fram
               return (
                 animation.effect?.getTiming().duration === 1500 &&
                 frames.length === 41 &&
-                frames[0].width !== frames.at(-1)?.width
+                Math.abs(
+                  parseFloat(String(frames[0].width)) - parseFloat(String(frames.at(-1)?.width)),
+                ) < 1
               );
             }),
           ).length,
       ),
     )
-    .toBe(2);
+    .toBe(3);
   await expect(hero.locator(".hero-slide-count")).toHaveText("2 / 3");
   await expect
     .poll(() =>
@@ -131,7 +134,6 @@ test("A very short landscape phone keeps readable controls available by scrollin
   await page.goto("/?stats_test=1");
   const hero = page.locator(".home-hero-carousel");
   await expect(hero).toHaveAttribute("style", /--hero-viewport-clearance/);
-  await expect(hero).not.toHaveAttribute("data-landscape-fit");
   const copy = hero.locator(".hero-copy");
   expect(await copy.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   const action = hero.locator(".hero-product-link");

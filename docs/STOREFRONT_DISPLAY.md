@@ -35,10 +35,12 @@ Le cycle automatique reste de sept secondes, si activé dans le dashboard et si 
 
 Les cartes encadrées sont partagées par l’accueil, son aperçu privé, le catalogue et les pages de catégories. Les descriptions sont celles du marchand, nettoyées pour l’affichage et abrégées ; rien n’est inventé si elles manquent. Disponibilité, tailles, remises réelles et livraison gratuite restent présentées lorsque ces données existent. La fiche produit conserve l’ensemble des informations et le vrai choix de variante. L’affichage n’effectue aucune commande ou modification de stock.
 
-## Hauteur du hero et fenêtre visible
+## Hauteur du hero et arche unique
 
-Le hero public réserve la place réellement prise par l’en-tête, le titre, le lien de collection et le dock tactile avant de dimensionner ses photos à partir de `100svh`. La mesure ne dépend pas du défilement et observe uniquement les éléments extérieurs aux photos, pour éviter les boucles de redimensionnement. Une prévisualisation privée reste indépendante de la position du panneau d’administration.
+Le hero public mesure l’en-tête, son titre, son lien de collection et le dock tactile avant de dimensionner les photos à partir de `100svh`. La mesure ne dépend pas du défilement. Une prévisualisation privée reste indépendante du budget du premier écran public.
 
-Entre 600 et 1000 px de hauteur, si le bandeau fait au moins 640 px de large, le cadre central en arche est partagé entre photo et informations, côte à côte ; les deux autres cadres restent en arche. Les largeurs interpolent entre 25 % et 50 % sur la même trajectoire3D. Sur téléphone et sur écran haut, la légende reste sous la photo. Les contrôles gardent 44 px au minimum ; photos originales en contain. Un téléphone en paysage extrêmement court garde un défilement vertical normal, pour que le texte reste lisible et accessible.
+Chaque carte a une seule bordure fine en arche. La photo n’a ni bordure, ni arrondi intérieur, ni marge blanche intermédiaire. Les informations du produit central restent sous sa photo. Les rayons supérieurs sont calculés à partir de la largeur réelle des cartes. Les mesures ignorent les largeurs d’animation en cours pour éviter une boucle de géométrie.
 
-Régression : tests/ui/hero-viewport-fit.spec.ts couvre le premier écran à 320 × 568, 320 × 667, 390 × 844, 768 × 1024, 1024 × 768, 1470 × 756 et 1920 × 900, le redimensionnement après défilement, les animations de largeur et le repli paysage court. Les promotions longues restent aussi testées dans l’aperçu privé.
+Le cadrage du produit central est plus rapproché sur les ordinateurs de moins de 1000 px de haut. Les fichiers photo d’origine restent intacts ; les aperçus latéraux et les photos sur téléphone restent en contain. Les fenêtres extrêmement courtes gardent un défilement vertical normal pour ne pas couper le texte ou les boutons. Contrôles tactiles de 44 px au minimum et navigation clavier conservés.
+
+Régression : tests/ui/hero-viewport-fit.spec.ts couvre le premier écran, la bordure unique, la légende sous l’image, le redimensionnement après défilement et les animations. La mise en ligne reste soumise à la revue de l’aperçu demandée par le marchand.

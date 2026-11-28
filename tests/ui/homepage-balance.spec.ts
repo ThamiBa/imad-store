@@ -53,20 +53,13 @@ for (const width of [320, 390, 1440]) {
         await expect(hero.locator(".hero-photo")).toHaveCount(1);
         await expect(hero.locator(".hero-supporting")).toHaveCount(2);
         await expect(hero.locator(".hero-photo")).toHaveAttribute("src", /sac.webp/);
-        await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", "contain");
+        await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", width >= 640 ? "cover" : "contain");
         await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "4 / 5");
         const copy = (await hero.locator(".hero-copy").boundingBox())!;
         const visual = (await hero.locator(".hero-visual").boundingBox())!;
         expect(copy.width).toBeGreaterThan(100);
-        if (width >= 640) {
-            await expect(frame).toHaveAttribute("data-landscape-fit", "true");
-            expect(copy.x).toBeGreaterThanOrEqual(visual.x + visual.width - 1);
-            expect(copy.y).toBeLessThanOrEqual(visual.y);
-            expect(Math.abs(visual.y + visual.height - copy.y - copy.height)).toBeLessThan(1);
-        } else {
-            expect(Math.abs(visual.x - copy.x)).toBeLessThan(1);
-            expect(copy.y).toBeGreaterThanOrEqual(visual.y + visual.height - 1);
-        }
+        expect(Math.abs(visual.x - copy.x)).toBeLessThan(1);
+        expect(copy.y).toBeGreaterThanOrEqual(visual.y + visual.height - 1);
         expect(copy.y + copy.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
         await expect(hero.locator(".hero-editorial-heading")).toBeVisible();
         expect((await hero.boundingBox())!.height).toBeLessThan(width < 768 ? 640 : 1150);

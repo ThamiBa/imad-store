@@ -73,7 +73,7 @@ export function HomeHero({
   const previousIndex = useRef(activeIndex);
   const [stageWidth, setStageWidth] = useState(0);
   const [viewportClearance, setViewportClearance] = useState<number>();
-  const [landscapeFit, setLandscapeFit] = useState(false);
+  const [cardWidths, setCardWidths] = useState({ central: 0, supporting: 0 });
   const cardRatio = stageWidth < 640 ? (multiple ? 0.42 : 0.76) : multiple ? 0.36 : 0.44;
   const cards = slides.flatMap((slide, number) => {
     const slot =
@@ -88,10 +88,28 @@ export function HomeHero({
   });
   useEffect(() => {
     if (!stage.current) return;
-    const observer = new ResizeObserver(([entry]) => setStageWidth(entry.contentRect.width));
-    observer.observe(stage.current);
+    const element = stage.current;
+    const update = () => {
+      setStageWidth(element.clientWidth);
+      const cards = [...element.querySelectorAll<HTMLElement>(".hero-orbit-card")];
+      // Animated widths must not become the next resting geometry.
+      if (cards.some((card) => card.getAnimations().length > 0)) return;
+      const central = cards.find((card) => card.dataset.slot === "0");
+      const supporting = cards.find((card) => card.dataset.slot !== "0");
+      const next = {
+        central: central ? parseFloat(getComputedStyle(central).width) : 0,
+        supporting: supporting ? parseFloat(getComputedStyle(supporting).width) : 0,
+      };
+      setCardWidths((current) =>
+        current.central === next.central && current.supporting === next.supporting ? current : next,
+      );
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    for (const card of element.querySelectorAll(".hero-orbit-card")) observer.observe(card);
+    update();
     return () => observer.disconnect();
-  }, []);
+  }, [activeIndex, slides.length]);
   // Measure only chrome outside the photos, so resizing a photo cannot feed back
   // into this calculation. Scroll position never changes the first-screen budget.
   useEffect(() => {
@@ -103,9 +121,6 @@ export function HomeHero({
     const header = document.querySelector<HTMLElement>(".site-header");
     const dock = document.querySelector<HTMLElement>(".mobile-dock");
     const update = () => {
-      setLandscapeFit(
-        element.clientWidth >= 640 && window.innerHeight >= 600 && window.innerHeight <= 1000,
-      );
       const chrome = [masthead, heading, note].reduce(
         (total, part) => total + (part?.getBoundingClientRect().height ?? 0),
         0,
@@ -142,15 +157,15 @@ export function HomeHero({
           direction.current,
           stageWidth,
           parseFloat(getComputedStyle(card).width),
-          landscapeFit
-            ? stageWidth * (Number(card.dataset.slot) + direction.current === 0 ? 0.5 : 0.25)
-            : undefined,
+          Number(card.dataset.slot) + direction.current === 0
+            ? cardWidths.central || undefined
+            : cardWidths.supporting || undefined,
         ),
         { duration: 1500, easing: "cubic-bezier(.22,.68,.2,1)" },
       ),
     );
     return () => animations.forEach((animation) => animation.cancel());
-  }, [activeIndex, reducedMotion, stageWidth, landscapeFit]);
+  }, [activeIndex, reducedMotion, stageWidth, cardWidths]);
   const playing =
     multiple && autoplay && !paused && !reducedMotion && !hovered && visible && inView;
 
@@ -222,7 +237,6 @@ export function HomeHero({
       data-slide-count={slides.length}
       data-caption-density={richCaption ? "rich" : "normal"}
       data-viewport-fit={preview ? undefined : "true"}
-      data-landscape-fit={landscapeFit ? "true" : undefined}
       style={
         viewportClearance === undefined
           ? undefined
@@ -298,11 +312,15 @@ export function HomeHero({
               aria-hidden={slot === 0 ? undefined : true}
               style={
                 stageWidth
-                  ? (orbitPose(
-                      slot * 120,
-                      stageWidth,
-                      stageWidth * (landscapeFit ? (slot === 0 ? 0.5 : 0.25) : cardRatio),
-                    ) as CSSProperties)
+                  ? ({
+                      ...orbitPose(
+                        slot * 120,
+                        stageWidth,
+                        (slot === 0 ? cardWidths.central : cardWidths.supporting) ||
+                          stageWidth * cardRatio,
+                      ),
+                      "--hero-arch-rise": `${((slot === 0 ? cardWidths.central : cardWidths.supporting) || stageWidth * cardRatio) / 2}px`,
+                    } as CSSProperties)
                   : undefined
               }
             >
