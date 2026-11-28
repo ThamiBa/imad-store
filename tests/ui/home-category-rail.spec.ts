@@ -121,6 +121,7 @@ for (const direction of ["rtl", "ltr"]) {
       root(page).getByRole("button", { name: "الفئات التالية", exact: true }),
     ).toBeDisabled();
     const edge = await settledOffset(page);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
     expect(edge).toBeGreaterThan(stopped + 20);
     await page.clock.fastForward(6500);
     await expect.poll(async () => Math.abs((await offset(page)) - step)).toBeLessThan(2);

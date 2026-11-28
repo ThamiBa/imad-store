@@ -1,5 +1,6 @@
 .hero-editorial {
   --hero-caption-height: 220px;
+  overflow-anchor: none;
 }
 /* Original photos and merchant copy, composed as a full-width fashion carousel. */
 .store-shell .storefront-home .home-hero-carousel.hero-editorial {
