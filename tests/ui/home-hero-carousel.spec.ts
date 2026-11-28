@@ -49,7 +49,8 @@ for (const width of [320, 390, 1440]) {
     await expect(link).toHaveAttribute("href", "/products/fixture-sabot");
     await choose(3, "previous");
     await expect(link).toHaveAttribute("href", "/products/fixture-accessory");
-    await expect(hero.locator("img")).toHaveCount(1);
+    await expect(hero.locator(".hero-photo")).toHaveCount(1);
+    await expect(hero.locator(".hero-supporting")).toHaveCount(2);
     for (const button of await hero.getByRole("button").all()) {
       const box = (await button.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);

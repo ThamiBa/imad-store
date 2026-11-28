@@ -28,6 +28,8 @@ export function HomeHero({
   preview = false,
   autoplay = true,
   minimalControls = true,
+  headline = "أناقة تشبهك",
+  introduction = "",
 }: {
   slides: HeroSlide[];
   children: ReactNode;
@@ -36,6 +38,8 @@ export function HomeHero({
   preview?: boolean;
   autoplay?: boolean;
   minimalControls?: boolean;
+  headline?: string;
+  introduction?: string;
 }) {
   const branding = useBranding();
   if (branding.name !== defaultStoreBranding.name) brand = branding.name;
@@ -52,6 +56,15 @@ export function HomeHero({
   const activeIndex = index % Math.max(1, slides.length);
   const active = slides[activeIndex];
   const multiple = slides.length > 1;
+  const supporting = [
+    slides[(activeIndex + slides.length - 1) % slides.length],
+    slides[(activeIndex + 1) % slides.length],
+  ].filter(
+    (slide, number, list) =>
+      slide &&
+      slide.id !== active?.id &&
+      list.findIndex((item) => item?.id === slide.id) === number,
+  );
   const playing =
     multiple && autoplay && !paused && !reducedMotion && !hovered && visible && inView;
 
@@ -117,7 +130,7 @@ export function HomeHero({
   return (
     <section
       ref={root}
-      className={`home-hero-carousel${minimalControls ? " hero-minimal" : ""}`}
+      className={`home-hero-carousel hero-editorial${minimalControls ? " hero-minimal" : ""}`}
       data-rotation-state={
         !autoplay
           ? "manual"
@@ -171,6 +184,23 @@ export function HomeHero({
         التنقل والإيقاف عند استخدامها بلوحة المفاتيح.
       </p>
       <div className="editorial-hero">
+        <p className="hero-editorial-heading" dir="auto">
+          {headline}
+        </p>
+        {supporting.map((slide, number) => (
+          <div
+            key={slide.id}
+            className={`hero-supporting hero-supporting-${number}`}
+            aria-hidden="true"
+          >
+            <ProductPhoto
+              images={slide.images}
+              name=""
+              sizes="(max-width: 767px) 1px, 180px"
+              className="hero-supporting-photo"
+            />
+          </div>
+        ))}
         {active.price !== undefined ? (
           <div className="hero-copy hero-showcase-copy">
             <p className="hero-eyebrow">
@@ -197,9 +227,7 @@ export function HomeHero({
                     {formatStoreMoney(active.price)}
                   </span>
                   {active.compareAtPrice !== undefined && active.compareAtPrice > active.price && (
-                    <del dir="ltr">
-                      {formatStoreMoney(active.compareAtPrice)}
-                    </del>
+                    <del dir="ltr">{formatStoreMoney(active.compareAtPrice)}</del>
                   )}
                 </div>
                 {!!active.colors?.length && (
@@ -243,25 +271,28 @@ export function HomeHero({
                 </div>
               </div>
             </div>
-            {collectionHref.startsWith("#") ? (
-              <a className="hero-collection-link" href={collectionHref}>
-                شاهدوا المجموعة كاملة
-              </a>
-            ) : (
-              <Link
-                prefetch={false}
-                className="hero-collection-link"
-                href={collectionHref}
-                target={preview ? "_blank" : undefined}
-                rel={preview ? "noopener noreferrer" : undefined}
-              >
-                شاهدوا المجموعة كاملة
-              </Link>
-            )}
           </div>
         ) : (
           children
         )}
+        <aside className="hero-editorial-note">
+          {introduction && <p dir="auto">{introduction}</p>}
+          {collectionHref.startsWith("#") ? (
+            <a className="hero-collection-link" href={collectionHref}>
+              شاهدوا المجموعة كاملة
+            </a>
+          ) : (
+            <Link
+              prefetch={false}
+              className="hero-collection-link"
+              href={collectionHref}
+              target={preview ? "_blank" : undefined}
+              rel={preview ? "noopener noreferrer" : undefined}
+            >
+              شاهدوا المجموعة كاملة
+            </Link>
+          )}
+        </aside>
         <div className="hero-visual">
           <ProductPhoto
             key={active.id}
@@ -269,7 +300,7 @@ export function HomeHero({
             name={active.name}
             preload={activeIndex === 0}
             eager={activeIndex !== 0}
-            sizes="(max-width: 833px) 48vw, 400px"
+            sizes="(max-width: 767px) 48vw, (max-width: 1280px) 34vw, 400px"
             className={`hero-photo${hasAdvanced ? " hero-photo-arrival" : ""}`}
           />
           {multiple && minimalControls && (

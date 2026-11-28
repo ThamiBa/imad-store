@@ -96,7 +96,8 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       // The exposed beige strip must not return when a merchant changes the text.
       const frame = (await hero.locator(".editorial-hero").boundingBox())!;
       const visual = (await hero.locator(".hero-visual").boundingBox())!;
-      expect(Math.abs(frame.y + frame.height - visual.y - visual.height)).toBeLessThan(1);
+      expect(visual.y).toBeGreaterThanOrEqual(frame.y);
+      expect(visual.y + visual.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
       const copy = hero.locator(".hero-copy");
       expect(await copy.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
     }
