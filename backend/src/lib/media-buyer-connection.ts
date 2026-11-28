@@ -164,6 +164,90 @@ export async function disconnectMeta(actor: Actor, raw: unknown) {
   );
   return mediaConnection(actor);
 }
+export const mediaEraseSchema = z
+  .object({
+    ...mediaCredentials,
+    accountId: metaAccountId,
+    confirmation: z.literal("SUPPRIMER"),
+  })
+  .strict();
+
+/** Explicit administrator action, scoped to the currently configured account only. */
+export async function eraseMetaData(actor: Actor, raw: unknown) {
+  const input = mediaEraseSchema.parse(raw);
+  await proveManager(actor, input);
+  const receipt = await prisma.$transaction(
+    async (tx) => {
+      await lockTeam(tx, actor);
+      const row = await tx.mediaBuyerConnection.findUnique({ where: { id: "meta" } });
+      if (!row || row.revision !== input.revision || row.accountId !== input.accountId)
+        throw changed();
+      // Use a fixed-origin ID hierarchy, not arbitrary client-supplied order IDs.
+      // Raw SQL deliberately preserves every commercial field, including updatedAt.
+      const orders = await tx.$executeRaw`
+      UPDATE "orders" AS o SET "campaignAttribution" = NULL, "campaignAttributionExpiresAt" = NULL
+      WHERE EXISTS (SELECT 1 FROM "meta_ads" AS a
+        WHERE a."accountId" = ${input.accountId}
+          AND o."campaignAttribution"->'tags'->>'ad_id' = a."adId"
+          AND o."campaignAttribution"->'tags'->>'adset_id' = a."adsetId"
+          AND o."campaignAttribution"->'tags'->>'campaign_id' = a."campaignId")`;
+      const spend = await tx.metaDailySpend.deleteMany({ where: { accountId: input.accountId } });
+      const days = await tx.metaSyncDay.deleteMany({ where: { accountId: input.accountId } });
+      const ads = await tx.metaAd.deleteMany({ where: { accountId: input.accountId } });
+      // Revoking the lease and incrementing the revision also invalidates imports already in flight.
+      await tx.mediaBuyerConnection.update({
+        where: { id: "meta" },
+        data: {
+          accountId: null,
+          accountName: null,
+          currency: null,
+          timeZone: null,
+          tokenCiphertext: null,
+          lastSyncAt: null,
+          lastError: null,
+          syncLease: null,
+          syncLockedUntil: null,
+          revision: { increment: 1 },
+        },
+      });
+      const event = await tx.accessEvent.create({
+        data: {
+          actorId: actor.id,
+          targetId: input.accountId,
+          action: "MEDIA_BUYER_DATA_ERASED",
+        },
+      });
+      return {
+        reference: event.id,
+        createdAt: event.createdAt.toISOString(),
+        accountId: input.accountId,
+        ads: ads.count,
+        spendDays: spend.count,
+        checkedDays: days.count,
+        orderAttributions: orders,
+      };
+    },
+    { isolationLevel: "ReadCommitted", timeout: 25000 },
+  );
+  return { connection: await mediaConnection(actor), receipt };
+}
+
+export async function metaErasureReceipts(actor: Actor) {
+  if (actor.role !== "ADMIN") throw new AppError("Administrator required", 403);
+  const rows = await prisma.accessEvent.findMany({
+    where: { action: "MEDIA_BUYER_DATA_ERASED" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 50,
+    select: { id: true, actorId: true, targetId: true, createdAt: true },
+  });
+  return rows.map((row) => ({
+    reference: row.id,
+    accountId: row.targetId,
+    actorId: row.actorId,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
 export async function setMediaTarget(actor: Actor, raw: unknown) {
   const input = mediaTargetSchema.parse(raw);
   await prisma.$transaction(
@@ -277,16 +361,14 @@ export async function syncMetaSpend(actor: Actor, raw: unknown) {
         });
         for (let i = 0; i < records.length; i += 500)
           await tx.metaDailySpend.createMany({
-            data: records
-              .slice(i, i + 500)
-              .map((r) => ({
-                accountId: row.accountId,
-                adId: r.adId,
-                date: new Date(r.date),
-                spendMicros: r.spendMicros,
-                currency: row.currency,
-                timeZone: row.timeZone,
-              })),
+            data: records.slice(i, i + 500).map((r) => ({
+              accountId: row.accountId,
+              adId: r.adId,
+              date: new Date(r.date),
+              spendMicros: r.spendMicros,
+              currency: row.currency,
+              timeZone: row.timeZone,
+            })),
           });
         for (const day of days)
           await tx.metaSyncDay.upsert({

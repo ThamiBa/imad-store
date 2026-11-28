@@ -14,7 +14,8 @@ export default function StoreLayoutWrapper({ children }: { children: React.React
     const pathname = usePathname();
     const shell = useRef<HTMLDivElement>(null);
     const [footerVisible, setFooterVisible] = useState(false);
-    const isAdmin = pathname?.startsWith("/admin");
+    const isReview = pathname === "/meta-review";
+    const isAdmin = pathname?.startsWith("/admin") || isReview;
     const contacts = useStoreContacts(!isAdmin);
     const isProduct = pathname?.startsWith("/products/");
     const showWhatsApp = pathname === "/" || pathname === "/shop" || isProduct;

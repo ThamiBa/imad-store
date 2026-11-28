@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- The labeled horizontal table region needs keyboard focus for scrolling. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import {
   META_URL_PARAMETERS,
@@ -9,6 +9,8 @@ import {
   type MediaRecommendation,
 } from "@imad-store/shared";
 import { adminApi } from "@/lib/api";
+import { mediaReviewApi } from "@/lib/media-review-demo";
+import Link from "next/link";
 import { useAdminLocale } from "./admin-locale";
 import { mediaArabic } from "./media-buyer-translations";
 import "./media-buyer.css";
@@ -60,7 +62,23 @@ const reasons: Record<string, string> = {
     "Le coût ne justifie pas encore une hausse selon le seuil de prudence retenu. Continuez à observer les livraisons.",
 };
 
-export default function MediaBuyerTab() {
+export default function MediaBuyerTab({ demonstration = false }: { demonstration?: boolean }) {
+  const api = useMemo(
+    () => ({
+      get<T>(path: string, options?: { params?: Record<string, unknown>; signal?: AbortSignal }) {
+        return demonstration
+          ? mediaReviewApi.get<T>(path, options)
+          : adminApi.get<T>(path, options);
+      },
+      post(path: string, body: object, options: { timeout: number }) {
+        return demonstration ? mediaReviewApi.post() : adminApi.post(path, body, options);
+      },
+      put(path: string, body: object, options: { timeout: number }) {
+        return demonstration ? mediaReviewApi.put() : adminApi.put(path, body, options);
+      },
+    }),
+    [demonstration],
+  );
   const { locale } = useAdminLocale();
   const t = (s: string) => (locale === "ar" ? (mediaArabic[s] ?? s) : s);
   const [cfg, setCfg] = useState<MediaConnection | null>(null),
@@ -74,6 +92,13 @@ export default function MediaBuyerTab() {
   const [reading, setReading] = useState(true),
     [busy, setBusy] = useState(false),
     [copy, setCopy] = useState(false);
+  const [receipts, setReceipts] = useState<
+    null | { reference: string; accountId: string | null; actorId: string; createdAt: string }[]
+  >(null);
+  const [eraseAccount, setEraseAccount] = useState(""),
+    [eraseConfirmation, setEraseConfirmation] = useState(""),
+    [erasePassword, setErasePassword] = useState(""),
+    [eraseCode, setEraseCode] = useState("");
   const [account, setAccount] = useState(""),
     [token, setToken] = useState(""),
     [password, setPassword] = useState(""),
@@ -114,14 +139,14 @@ export default function MediaBuyerTab() {
   useEffect(() => {
     mounted.current = true;
     const controller = new AbortController();
-    adminApi
+    api
       .get<{ data: MediaConnection }>("/media-buyer/connection", { signal: controller.signal })
       .then((r) => {
         if (!controller.signal.aborted) accept(r.data.data);
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
-          setReadError(errorText(e));
+          setReadError(demonstration && e instanceof Error ? e.message : errorText(e));
           setReading(false);
         }
       });
@@ -130,7 +155,7 @@ export default function MediaBuyerTab() {
       controller.abort();
     };
     // Connection is read once; refresh and successful writes explicitly re-read it.
-  }, []);
+  }, [api, demonstration]);
   useEffect(() => {
     if (!query) return;
     const controller = new AbortController();
@@ -142,26 +167,27 @@ export default function MediaBuyerTab() {
       }
     });
     const params = Object.fromEntries(Object.entries(query).filter(([, v]) => v));
-    adminApi
+    api
       .get<{ data: MediaReport }>("/media-buyer/report", { params, signal: controller.signal })
       .then((r) => {
         if (!controller.signal.aborted) setReport(r.data.data);
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setReadError(errorText(e));
+        if (!controller.signal.aborted)
+          setReadError(demonstration && e instanceof Error ? e.message : errorText(e));
       })
       .finally(() => {
         if (!controller.signal.aborted) setReading(false);
       });
     return () => controller.abort();
-  }, [query, version, cfg?.accountId, cfg?.currency, cfg?.timeZone]);
+  }, [query, version, cfg?.accountId, cfg?.currency, cfg?.timeZone, api, demonstration]);
   async function refresh() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     setWriteError("");
     try {
-      accept((await adminApi.get<{ data: MediaConnection }>("/media-buyer/connection")).data.data);
+      accept((await api.get<{ data: MediaConnection }>("/media-buyer/connection")).data.data);
       setVersion((v) => v + 1);
     } catch (e) {
       setWriteError(errorText(e));
@@ -171,23 +197,25 @@ export default function MediaBuyerTab() {
     }
   }
   async function write(path: string, body: object, method: "post" | "put" = "post") {
-    if (lock.current || !cfg) return;
+    if (demonstration || lock.current || !cfg) return;
     lock.current = true;
     setBusy(true);
     setWriteError("");
     setNotice("");
     setReport(null);
     try {
-      await adminApi[method](
+      const response = await api[method](
         "/media-buyer/" + path,
         { ...body, revision: cfg.revision },
         { timeout: path === "sync" ? 120000 : 40000 },
       );
       if (mounted.current)
         setNotice(
-          path === "sync"
-            ? "Dépenses synchronisées. Aucun budget n’a été modifié."
-            : "Réglages enregistrés.",
+          path === "erase-data"
+            ? `${t("Suppression terminée. Référence")} : ${response.data.data.receipt.reference}.`
+            : path === "sync"
+              ? "Dépenses synchronisées. Aucun budget n’a été modifié."
+              : "Réglages enregistrés.",
         );
     } catch (e) {
       if (mounted.current) setWriteError(errorText(e));
@@ -197,11 +225,14 @@ export default function MediaBuyerTab() {
         setToken("");
         setPassword("");
         setCode("");
+        setErasePassword("");
+        setEraseCode("");
+        setEraseAccount("");
+        setEraseConfirmation("");
+        setReceipts(null);
       }
       try {
-        accept(
-          (await adminApi.get<{ data: MediaConnection }>("/media-buyer/connection")).data.data,
-        );
+        accept((await api.get<{ data: MediaConnection }>("/media-buyer/connection")).data.data);
       } catch {
         if (mounted.current) {
           setCfg(null);
@@ -235,6 +266,16 @@ export default function MediaBuyerTab() {
     Object.keys(draft).some((k) => draft[k as keyof Filters] !== query[k as keyof Filters]);
   return (
     <div className="media-buyer" aria-busy={reading || busy}>
+      {demonstration && (
+        <section className="admin-panel" role="note">
+          <h2>Démonstration · Données entièrement fictives / عرض ببيانات وهمية</h2>
+          <p>
+            Aucun compte Meta, aucune cliente et aucune vente réelle ne sont accessibles ici. Les
+            filtres et calculs utilisent un jeu de démonstration ; cet écran ne prouve pas une
+            connexion à l’API Meta.
+          </p>
+        </section>
+      )}
       <section className="admin-panel media-heading">
         <div>
           <span className="media-eyebrow">META ADS · FACEBOOK &amp; INSTAGRAM</span>
@@ -307,7 +348,9 @@ export default function MediaBuyerTab() {
             <div className="media-connection-line">
               <strong>{cfg.accountName ?? t("Aucun compte publicitaire connecté")}</strong>
               <span className={`media-pill ${cfg.connected ? "is-connected" : ""}`}>
-                {t(cfg.connected ? "Connecté en lecture seule" : "Non connecté")}
+                {demonstration
+                  ? "API simulée / واجهة تجريبية"
+                  : t(cfg.connected ? "Connecté en lecture seule" : "Non connecté")}
               </span>
             </div>
             <p className="admin-scope">
@@ -805,6 +848,134 @@ export default function MediaBuyerTab() {
                   </fieldset>
                 </form>
               </details>
+              {cfg.accountId && (
+                <details className="media-connect">
+                  <summary>{t("Supprimer les données Meta importées")}</summary>
+                  <p>
+                    {t(
+                      "Cette action irréversible efface les dépenses, publicités et contrôles de synchronisation du compte affiché, ainsi que les attributions de commandes rapprochées de ces publicités. Elle déconnecte le compte et bloque les imports en cours. Les commandes, paiements, stocks et colis sont conservés.",
+                    )}
+                  </p>
+                  <p>
+                    {t(
+                      "Les autres comptes, sauvegardes et exports sont à traiter séparément. Le jeton doit être révoqué dans Meta si nécessaire. Vérifiez l’autorité du demandeur avant de poursuivre.",
+                    )}
+                  </p>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void write("erase-data", {
+                        accountId: eraseAccount.trim(),
+                        confirmation: eraseConfirmation,
+                        currentPassword: erasePassword,
+                        ...(eraseCode.trim() ? { code: eraseCode.trim() } : {}),
+                      });
+                    }}
+                  >
+                    <fieldset disabled={busy}>
+                      <label>
+                        {t("Recopiez l’identifiant du compte à supprimer")}
+                        <input
+                          required
+                          autoComplete="off"
+                          dir="ltr"
+                          maxLength={24}
+                          value={eraseAccount}
+                          onChange={(e) => setEraseAccount(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        {t("Tapez SUPPRIMER pour confirmer")}
+                        <input
+                          required
+                          autoComplete="off"
+                          dir="ltr"
+                          value={eraseConfirmation}
+                          onChange={(e) => setEraseConfirmation(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        {t("Mot de passe pour la suppression")}
+                        <input
+                          type="password"
+                          required
+                          autoComplete="current-password"
+                          maxLength={128}
+                          value={erasePassword}
+                          onChange={(e) => setErasePassword(e.target.value)}
+                        />
+                      </label>
+                      {cfg.mfaEnabled && (
+                        <label>
+                          {t("Code Authenticator pour la suppression")}
+                          <input
+                            required
+                            autoComplete="one-time-code"
+                            maxLength={80}
+                            value={eraseCode}
+                            onChange={(e) => setEraseCode(e.target.value)}
+                          />
+                        </label>
+                      )}
+                      <button
+                        className="admin-button"
+                        disabled={
+                          eraseAccount.trim() !== cfg.accountId ||
+                          eraseConfirmation !== "SUPPRIMER" ||
+                          !erasePassword ||
+                          (cfg.mfaEnabled && !eraseCode)
+                        }
+                      >
+                        {t("Supprimer définitivement et déconnecter")}
+                      </button>
+                    </fieldset>
+                  </form>
+                </details>
+              )}
+              <details className="media-connect">
+                <summary>{t("Historique des suppressions")}</summary>
+                <p>
+                  {t(
+                    "Les 50 dernières opérations, avec leur référence et leur auteur. Relisez cet historique après une réponse perdue avant de réessayer.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="admin-button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setWriteError("");
+                    try {
+                      const r = await api.get<{ data: NonNullable<typeof receipts> }>(
+                        "/media-buyer/erasure-receipts",
+                      );
+                      setReceipts(r.data.data);
+                    } catch (e) {
+                      setWriteError(errorText(e));
+                    }
+                  }}
+                >
+                  {t("Charger l’historique des suppressions")}
+                </button>
+                {receipts &&
+                  (receipts.length ? (
+                    <ul>
+                      {receipts.map((r) => (
+                        <li key={r.reference}>
+                          <bdi>{r.reference}</bdi> · <bdi>act_{r.accountId}</bdi> ·{" "}
+                          {date(r.createdAt)} · {t("Auteur")} : <bdi>{r.actorId}</bdi>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>{t("Aucune suppression enregistrée.")}</p>
+                  ))}
+              </details>
+              <p>
+                <Link href="/privacy/media-buyer">{t("Confidentialité Media Buyer")}</Link> ·{" "}
+                <Link href="/data-deletion">{t("Demander une suppression")}</Link> ·{" "}
+                <Link href="/meta-review">{t("Démonstration pour l’examinateur Meta")}</Link>
+              </p>
             </section>
           )}
         </>

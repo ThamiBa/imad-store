@@ -1,3 +1,7 @@
+## Préparation de la revue Meta — 28 novembre 2026
+
+Candidat : notices techniques publiques et instructions de suppression, purge administrative du compte courant avec mot de passe/MFA/confirmation et reçu minimal, démonstration publique fictive sans accès à la production. Préserve commandes, paiements, stocks, colis, autres comptes Meta, identité juridique et statut de vérification du marchand. Aucun effacement réel pendant la recette. Pas de migration ; seuls les DELETE des deux tables Meta de dimensions et de jours vérifiés sont ajoutés au rôle applicatif. Guide MEDIA_BUYER ; preuves/publication privées sur DATA dans outputs/meta-privacy-review-20261128. Ne pas présenter la démonstration synthétique comme une connexion réelle ou une validation Meta obtenue. La forme juridique, les pratiques organisationnelles et l’engagement de soumission restent à confirmer par le propriétaire.
+
 ## Recette d’installation avec rôle applicatif réel — 28 novembre 2026
 
 Correction du programme d’initialisation : SELECT/INSERT seulement sur carrier_incident_closures. Une installation vide avec rôle limité échouait sur operations/health faute de ce droit ; la recette l’a reproduit avant correction. Aucune modification de schéma ou de permissions sur une boutique existante : runtime-permissions.sql reste réservé aux bases vides.

@@ -140,6 +140,14 @@ async function fixture(
         data.targetCents = cfg.targetCents;
       }
       if (state.lostReply) return route.abort("failed");
+      if (path.endsWith("/erase-data")) {
+        cfg.connected = false;
+        cfg.accountId = null;
+        cfg.accountName = null;
+        return route.fulfill({
+          json: { success: true, data: { receipt: { reference: "d".repeat(24) } } },
+        });
+      }
       return route.fulfill({ json: { success: true, data: cfg } });
     }
     return route.fulfill({
@@ -346,4 +354,58 @@ test("Recommendations display the target from their report snapshot when another
     panel.getByRole("heading", { name: "Envisager une hausse du budget", exact: true }),
   ).toBeVisible();
   expect(s.writes).toEqual([]);
+});
+
+for (const width of [390, 1440])
+  test(`Explicit erasure confirmation clears secrets and never retries a lost response at ${width}px`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const state = await fixture(context);
+    await start(page);
+    await page.getByText("Supprimer les données Meta importées", { exact: true }).click();
+    const button = page.getByRole("button", {
+      name: "Supprimer définitivement et déconnecter",
+      exact: true,
+    });
+    await expect(button).toBeDisabled();
+    await page
+      .getByLabel("Recopiez l’identifiant du compte à supprimer")
+      .fill(state.cfg.accountId!);
+    await page.getByLabel("Tapez SUPPRIMER pour confirmer").fill("SUPPRIMER");
+    await page.getByLabel("Mot de passe pour la suppression").fill("fixture-only-password");
+    await expect(button).toBeDisabled();
+    await page.getByLabel("Code Authenticator pour la suppression").fill("123456");
+    state.lostReply = true;
+    await button.click();
+    await expect(page.getByLabel("Mot de passe pour la suppression")).toHaveValue("");
+    await expect(page.getByLabel("Code Authenticator pour la suppression")).toHaveValue("");
+    await expect(button).toBeDisabled();
+    expect(state.writes).toHaveLength(1);
+    expect(state.writes[0].path).toBe("/api/media-buyer/erase-data");
+    expect(state.writes[0].body).toMatchObject({
+      accountId: "12345678901234567890",
+      confirmation: "SUPPRIMER",
+      code: "123456",
+      revision: 2,
+    });
+  });
+test("Successful erasure displays its receipt and resets the connection without another write", async ({
+  page,
+  context,
+}) => {
+  const state = await fixture(context);
+  await start(page);
+  await page.getByText("Supprimer les données Meta importées", { exact: true }).click();
+  await page.getByLabel("Recopiez l’identifiant du compte à supprimer").fill(state.cfg.accountId!);
+  await page.getByLabel("Tapez SUPPRIMER pour confirmer").fill("SUPPRIMER");
+  await page.getByLabel("Mot de passe pour la suppression").fill("fixture-only-password");
+  await page.getByLabel("Code Authenticator pour la suppression").fill("123456");
+  await page
+    .getByRole("button", { name: "Supprimer définitivement et déconnecter", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Suppression terminée");
+  await expect(page.getByText("Aucun compte publicitaire connecté", { exact: true })).toBeVisible();
+  expect(state.writes).toHaveLength(1);
 });
