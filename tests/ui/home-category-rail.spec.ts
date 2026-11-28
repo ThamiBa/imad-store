@@ -92,7 +92,12 @@ for (const direction of ["rtl", "ltr"]) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/?stats_test=1");
     await nav(page).evaluate((el, dir) => el.setAttribute("dir", dir), direction);
-    await root(page).scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+    // Centre controls clear of the fixed mobile navigation before measuring page stability.
+    await root(page).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      scrollTo({ top: scrollY + box.top - (innerHeight - box.height) / 2, behavior: "instant" });
+    });
     await page.mouse.move(0, 0);
     await expect(root(page)).toHaveAttribute("data-rotation-state", "playing");
     const y = await page.evaluate(() => scrollY);
