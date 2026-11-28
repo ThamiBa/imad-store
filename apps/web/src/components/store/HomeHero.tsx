@@ -233,7 +233,7 @@ export function HomeHero({
                   ? (orbitPose(
                       slot * 120,
                       stageWidth,
-                      stageWidth * (stageWidth < 640 ? 0.48 : 0.36),
+                      stageWidth * (stageWidth < 640 ? 0.42 : 0.36),
                     ) as CSSProperties)
                   : undefined
               }
@@ -244,7 +244,7 @@ export function HomeHero({
                   name={slot === 0 ? slide.name : ""}
                   preload={slot === 0 && activeIndex === 0}
                   eager={slot === 0 && activeIndex !== 0}
-                  sizes="(max-width: 639px) 48vw, 36vw"
+                  sizes="(max-width: 639px) 42vw, 36vw"
                   className={
                     slot === 0
                       ? `hero-photo${hasAdvanced ? " hero-photo-arrival" : ""}`

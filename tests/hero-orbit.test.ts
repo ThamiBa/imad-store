@@ -4,7 +4,7 @@ import { orbitPose, orbitFrames } from "../apps/web/src/lib/hero-orbit";
 
 test("Circular positions preserve the centre and join in both directions without a jump", () => {
   for (const width of [304, 374, 624, 752, 1424]) {
-    const card = width * (width < 640 ? 0.48 : 0.36);
+    const card = width * (width < 640 ? 0.42 : 0.36);
     const centre = orbitPose(0, width, card);
     assert.match(centre.transform, /translate3d\(0.000px,0.000px,0.000px\)/);
     assert.equal(centre.zIndex, "30");

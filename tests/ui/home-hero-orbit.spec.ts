@@ -27,6 +27,12 @@ for (const width of [320, 390, 768, 1440]) {
           centred: Math.abs((centre.left + centre.right - stage.left - stage.right) / 2),
           leftGap: Math.min(...cards.map((c) => c.left)) - stage.left,
           rightGap: stage.right - Math.max(...cards.map((c) => c.right)),
+          sideCentresClear: cards
+            .filter((c) => Math.abs(c.left - centre.left) > 1)
+            .every((c) => {
+              const x = (c.left + c.right) / 2;
+              return x < centre.left - 8 || x > centre.right + 8;
+            }),
           captionWithin:
             caption.left >= centre.left &&
             caption.right <= centre.right &&
@@ -41,6 +47,7 @@ for (const width of [320, 390, 768, 1440]) {
       expect(geometry.rightGap).toBeGreaterThanOrEqual(0);
       expect(geometry.leftGap).toBeLessThan(36);
       expect(geometry.rightGap).toBeLessThan(36);
+      expect(geometry.sideCentresClear).toBe(true);
       expect(geometry.captionWithin).toBe(true);
       expect(geometry.linkHeight).toBeGreaterThanOrEqual(44);
       expect(geometry.overflow).toBe(false);

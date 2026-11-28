@@ -254,7 +254,7 @@
     padding-block: 10px 14px;
   }
   .hero-orbit-stage {
-    height: calc(60cqw + 192px);
+    height: calc(52.5cqw + 192px);
   }
   .hero-orbit-card[data-slot="-1"] {
     transform: translateX(-50%) translateX(-27cqw) translateY(30px) rotateY(10deg) scale(0.91);
@@ -263,7 +263,7 @@
     transform: translateX(-50%) translateX(27cqw) translateY(30px) rotateY(-10deg) scale(0.91);
   }
   .hero-orbit-card {
-    width: 48%;
+    width: 42%;
     padding: 3px;
     border-radius: 50% 50% 20px 20px / 25% 25% 20px 20px;
   }
@@ -276,7 +276,7 @@
     min-height: 0;
   }
   .store-shell .storefront-home .hero-editorial .hero-copy .hero-product-price {
-    font-size: clamp(23px, 6.8cqw, 34px);
+    font-size: clamp(21px, 6.3cqw, 30px);
   }
   .hero-editorial .hero-product-content {
     gap: 7px;
