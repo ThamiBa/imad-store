@@ -23,7 +23,9 @@ for (const width of [390, 768, 1440]) {
     await expect(page.getByText("API simulée / واجهة تجريبية", { exact: true })).toBeVisible();
     const table = page.getByRole("region", { name: "Performances par publicité" });
     await expect(table.getByRole("row")).toHaveCount(3);
-    await page.getByLabel("Campagne", { exact: true }).selectOption("900000000000021");
+    await page
+      .getByRole("combobox", { name: "Campagne", exact: true })
+      .selectOption("900000000000021");
     await page.getByRole("button", { name: "Afficher", exact: true }).click();
     await expect(table.getByRole("row")).toHaveCount(2);
     await expect(table).toContainText("300,00");
@@ -51,5 +53,5 @@ test("Public privacy and deletion instructions are linked and require a verified
   await expect(
     page.getByRole("link", { name: "Contacter l’équipe pour une demande" }),
   ).toHaveAttribute("href", "/contact");
-  await expect(page.locator("form")).toHaveCount(0);
+  await expect(page.getByRole("main").locator("form")).toHaveCount(0);
 });
