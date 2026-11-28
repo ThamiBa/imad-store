@@ -14,6 +14,7 @@ export default function StoreLayoutWrapper({ children }: { children: React.React
     const pathname = usePathname();
     const shell = useRef<HTMLDivElement>(null);
     const [footerVisible, setFooterVisible] = useState(false);
+    const isPrivacyHelp = pathname === "/privacy/media-buyer" || pathname === "/data-deletion";
     const isReview = pathname === "/meta-review";
     const isAdmin = pathname?.startsWith("/admin") || isReview;
     const contacts = useStoreContacts(!isAdmin);
@@ -61,7 +62,7 @@ export default function StoreLayoutWrapper({ children }: { children: React.React
                 </a>
             )}
             <Footer />
-            <MetaPixel />
+            {!isPrivacyHelp && <MetaPixel />}
         </div>
     );
 }

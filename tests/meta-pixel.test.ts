@@ -53,9 +53,11 @@ test("Pixel loads automatically, preserves refusals, excludes tests/admin and de
     location.pathname = "/admin";
     metaPage("/");
     assert.equal(scripts.length, 0);
-    location.pathname = "/meta-review";
-    metaPage("/meta-review");
-    assert.equal(scripts.length, 0, "review demonstrations never load the real Pixel");
+    for(const path of ["/meta-review","/data-deletion","/privacy/media-buyer"]) {
+      location.pathname = path;
+      metaPage(path);
+      assert.equal(scripts.length, 0, "review and privacy help never load the real Pixel");
+    }
     location.pathname = "/";
     storage.set("imad:admin:profile", JSON.stringify({id:"fixture"}));
     metaPage("/");

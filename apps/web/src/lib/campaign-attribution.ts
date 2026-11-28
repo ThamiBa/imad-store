@@ -14,7 +14,7 @@ export function campaignAllowed() {
     return (
       window.location.protocol === "https:" &&
       !/^(localhost|127\.|\[?::1\]?)/.test(window.location.hostname) &&
-      !/^\/(admin|auth|meta-review)(\/|$)/.test(window.location.pathname) &&
+      !/^\/(admin|auth|meta-review|data-deletion|privacy\/media-buyer)(\/|$)/.test(window.location.pathname) &&
       !new URLSearchParams(window.location.search).has("stats_test") &&
       navigator.doNotTrack !== "1" &&
       !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl &&
