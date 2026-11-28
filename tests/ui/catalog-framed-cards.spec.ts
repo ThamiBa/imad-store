@@ -94,13 +94,13 @@ test("Framed category card retains its filtered color photo, selected size and r
   );
   await expect(card.locator(".product-size-preview")).toContainText("44");
   await card.locator(".card-bottom a").click();
-  await chooseSizeIfRequired(page);
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === "/products/fixture-framed-sabot" &&
       url.searchParams.get("size") === "44" &&
       url.searchParams.get("color") === "#804000",
   );
+  await chooseSizeIfRequired(page);
   await expect(page.getByRole("button", { name: "44", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
