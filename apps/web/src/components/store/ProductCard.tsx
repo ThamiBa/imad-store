@@ -104,9 +104,13 @@ export function ProductCard({
                             {name}
                         </Link>
                     </Heading>
-                    {summary && (
-                        <p className="card-description" dir="auto">
-                            {summary}
+                    {framed && (
+                        <p
+                            className="card-description"
+                            dir="auto"
+                            aria-hidden={!summary || summary === name || undefined}
+                        >
+                            {summary === name ? "" : summary}
                         </p>
                     )}
                     <p className="card-price" dir="ltr">
