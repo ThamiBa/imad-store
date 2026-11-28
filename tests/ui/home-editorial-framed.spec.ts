@@ -14,8 +14,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(supports).toHaveCount(2);
     for (const support of await supports.all()) {
       await expect(support).toHaveAttribute("aria-hidden", "true");
-      if (width < 768) await expect(support).toBeHidden();
-      else await expect(support).toBeVisible();
+      await expect(support).toBeVisible();
     }
     const cards = page.locator(".home-featured-products .catalog-card-framed");
     await expect(cards).toHaveCount(3);

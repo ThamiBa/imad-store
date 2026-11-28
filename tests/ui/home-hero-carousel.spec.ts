@@ -81,8 +81,9 @@ test("Automatic hero rotation pauses for hover, keyboard and explicit pause", as
   await expect(count).toHaveText("2 / 3");
   await expect(hero.locator("h1")).toHaveText("موديل للمقارنة");
   await expect(hero.locator(".hero-product-price")).toContainText("300");
-  await expect(hero.locator(".hero-photo-arrival")).toHaveCSS("animation-duration", "0.6s");
-  await expect(hero.locator(".hero-copy-arrival")).toHaveCSS("animation-duration", "0.5s");
+  await expect(hero.locator(".hero-orbit-stage")).toHaveAttribute("data-motion", "circular-3d");
+  await expect(hero.locator(".is-central .hero-photo-arrival")).toHaveCSS("animation-name", "none");
+  await expect(hero.locator(".hero-copy-arrival")).toHaveCSS("animation-name", "none");
   await hero.hover();
   await page.clock.fastForward(15000);
   await expect(count).toHaveText("2 / 3");

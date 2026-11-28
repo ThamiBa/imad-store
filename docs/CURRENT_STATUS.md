@@ -1,3 +1,9 @@
+## Hero fashion à rotation circulaire — 28 novembre 2026
+
+Trois originaux distincts restent visibles aussi sur téléphone, avec le produit actif au premier plan. Son nom, prix, couleurs et action sont contenus dans son propre cadre. Les deux côtés occupent la largeur sans colonnes vides. Une trajectoire circulaire avec profondeur remplace les fondus indépendants ; la taille de la scène reste stable. La sélection et l’ordre du dashboard, le cycle de sept secondes et les arrêts survol/toucher/clavier/onglet masqué/hors écran/mouvement réduit sont conservés. Les commandes restent accessibles au clavier et discrètes par défaut.
+
+Aucune photo générée, donnée commerciale, dépendance, migration ou intégration modifiée. Recettes isolées, comparaison visuelle et preuves privées dans outputs/home-hero-orbit-20261128 sur DATA. Ne pas annoncer l’activation avant sa preuve. Guide STOREFRONT_DISPLAY.
+
 ## Cartes encadrées du catalogue et des catégories — 28 novembre 2026
 
 Candidat : habillage encadré partagé avec l’accueil, sans duplication du composant ni changement du hero. Photos originales, description réelle ou catégorie, prix/offres, couleurs disponibles, tailles et action restent dans le même cadre. Deux colonnes téléphone, trois tablette, quatre ordinateur ; résultats courts centrés. Les originaux carrés restent carrés dans une liste exclusivement concernée, les photos restent non rognées.
