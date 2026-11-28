@@ -9,3 +9,12 @@ Les prix publics emploient un format commun : deux décimales, virgule décimale
 Les statistiques affichent d’abord les quatre indicateurs. Le parcours détaillé est repliable au clavier. Une réponse incomplète ou d’une autre période est refusée ; une actualisation échouée conserve uniquement les derniers chiffres validés de la même période et leur heure de lecture. Changer de période masque les chiffres précédents tant que la nouvelle lecture n’a pas réussi. Les droits de lecture et le lien vers les commandes restent distincts.
 
 La recette automatique utilise des données fictives, en français et en arabe, entre 320 et 1440 px. Une simulation de viewport ne remplace pas une recette physique du téléphone du marchand. Aucun achat, paiement, retour ou colis réel n’est nécessaire pour cette recette d’affichage.
+
+
+## Accueil éditorial et cartes encadrées
+
+Le hero conserve la sélection et l’ordre configurés dans Contenu du site. Le titre d’accueil et l’introduction viennent aussi de ce brouillon publié. La photo active, le nom, le prix, les couleurs disponibles et le lien proviennent toujours du même produit ; les photos latérales sont décoratives. Chaque original reste intact, affiché en contain dans une arche : le fond réel n’est ni effacé ni remplacé par une image générée. Moins de trois produits : seuls les aperçus distincts disponibles sont rendus ; aucune photo dupliquée pour remplir le décor.
+
+Le cycle automatique reste de sept secondes, si activé dans le dashboard et si le navigateur n’exige pas un mouvement réduit. Le toucher et la navigation manuelle suspendent le cycle, ainsi que le focus clavier. Le survol suspend temporairement ; l’onglet masqué ou le hero hors écran suspendent aussi. Le bouton pause/reprise reste accessible au clavier ; les commandes minimales se révèlent au focus. Aucune commande ne doit être supprimée seulement pour masquer son apparence.
+
+Les cartes encadrées concernent l’accueil et son aperçu privé uniquement. Les descriptions sont celles du marchand, nettoyées pour l’affichage et abrégées ; rien n’est inventé si elles manquent. Disponibilité, tailles, remises réelles et livraison gratuite restent présentées lorsque ces données existent. La fiche produit conserve l’ensemble des informations et le vrai choix de variante. L’affichage n’effectue aucune commande ou modification de stock.

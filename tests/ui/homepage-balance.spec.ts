@@ -49,15 +49,18 @@ for (const width of [320, 390, 1440]) {
             await expect(cta).toBeInViewport({ ratio: 1 });
             expect((await cta.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         } else await expect(cta).toBeHidden();
-        await expect(hero.locator("img")).toHaveCount(1);
+        await expect(hero.locator(".hero-photo")).toHaveCount(1);
+        await expect(hero.locator(".hero-supporting")).toHaveCount(2);
         await expect(hero.locator(".hero-photo")).toHaveAttribute("src", /sac.webp/);
         await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", "contain");
         await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "3 / 4");
         const copy = (await hero.locator(".hero-copy").boundingBox())!;
         const visual = (await hero.locator(".hero-visual").boundingBox())!;
-        expect(Math.abs(copy.y - visual.y)).toBeLessThan(1);
-        expect(Math.abs(visual.x + visual.width - copy.x)).toBeLessThan(1);
-        expect((await hero.boundingBox())!.height).toBeLessThan(width < 768 ? 390 : 550);
+        expect(copy.width).toBeGreaterThan(100);
+        expect(visual.x + visual.width).toBeLessThanOrEqual(copy.x + 1);
+        expect(copy.y + copy.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
+        await expect(hero.locator(".hero-editorial-heading")).toBeVisible();
+        expect((await hero.boundingBox())!.height).toBeLessThan(width < 768 ? 390 : 620);
         const featuredY = await page
             .locator(".featured-section")
             .evaluate((el) => el.getBoundingClientRect().top + scrollY);

@@ -69,9 +69,12 @@ export function HomeView({
         href: `/products/${product.slug}`,
         price: product.price,
         compareAtPrice: product.compareAtPrice,
-        description: cleanProductText(product.descriptionAr || product.descriptionFr || product.descriptionEn || "")
+        description: cleanProductText(
+            product.descriptionAr || product.descriptionFr || product.descriptionEn || "",
+        )
             .replace(/\s+/g, " ")
-            .trim().slice(0, 180),
+            .trim()
+            .slice(0, 180),
         colors: [
             ...new Map(
                 sellableVariants(product.variants)
@@ -130,7 +133,10 @@ export function HomeView({
             </section>
         ),
         featured: (
-            <section className="section-container featured-section home-featured-products" aria-labelledby="home-featured-title">
+            <section
+                className="section-container featured-section home-featured-products"
+                aria-labelledby="home-featured-title"
+            >
                 <div className="section-heading">
                     <div>
                         <p className="eyebrow">اختاروا قطعتكم القادمة</p>
@@ -147,6 +153,7 @@ export function HomeView({
                                 product={p}
                                 key={p.id}
                                 headingLevel={3}
+                                framed
                                 thumbnail={slides[0]?.images[0] !== p.images[0]}
                                 openInNewTab={preview}
                             />
@@ -185,7 +192,9 @@ export function HomeView({
         ) : null,
         guide: (
             <details className="shopping-guide section-container home-shopping-guide">
-                <summary>كيف تطلبون من <BrandName original="IMAD" />؟</summary>
+                <summary>
+                    كيف تطلبون من <BrandName original="IMAD" />؟
+                </summary>
                 <div className="guide-grid">
                     {[
                         ["01", "اكتشفوا", "تصفحوا المجموعة واختاروا القطعة التي تناسبكم."],
@@ -212,6 +221,8 @@ export function HomeView({
                 key={slides.map((slide) => slide.id).join("|")}
                 slides={slides}
                 brand={content.businessName || "IMAD Mode"}
+                headline={content.heroTitle || "أناقة تشبهك"}
+                introduction={content.heroSubtitle}
                 collectionHref={homeSections.includes("collections") ? "#collections" : "/shop"}
                 preview={preview}
                 autoplay={content.heroAutoplay ?? true}
@@ -220,7 +231,9 @@ export function HomeView({
                 <div className="hero-copy">
                     <p className="hero-eyebrow">
                         <span aria-hidden="true" />
-                        <bdi><BrandName original={content.businessName || "IMAD Mode"} /></bdi>
+                        <bdi>
+                            <BrandName original={content.businessName || "IMAD Mode"} />
+                        </bdi>
                     </p>
                     <h1>{content.heroTitle}</h1>
                     <p className="hero-description">{content.heroSubtitle}</p>
