@@ -67,10 +67,15 @@
   --hero-caption-height: 240px;
 }
 .hero-editorial[data-slide-count="1"] .hero-orbit-card {
+  position: relative;
   width: 44%;
 }
+.hero-editorial[data-slide-count="1"][data-caption-density] .hero-copy {
+  --hero-caption-height: auto;
+}
 .hero-editorial[data-slide-count="1"] .hero-orbit-stage {
-  height: calc(55cqw + var(--hero-caption-height) + 8px);
+  height: auto;
+  padding-bottom: 8px;
 }
 .hero-orbit-stage {
   position: relative;
@@ -288,7 +293,7 @@
     width: 76%;
   }
   .hero-editorial[data-slide-count="1"] .hero-orbit-stage {
-    height: calc(95cqw + var(--hero-caption-height) + 8px);
+    height: auto;
   }
 
   .hero-editorial-masthead {
