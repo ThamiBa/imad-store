@@ -1,3 +1,9 @@
+## Hero entièrement visible au premier écran — 28 novembre 2026
+
+Candidat : ajuste la hauteur des photos au petit viewport stable, après mesure du vrai en-tête, de la légende et du dock mobile. Sur écran large de 600 à 1000 px de haut, la photo centrale et ses informations partagent le même cadre en arche, côte à côte ; les deux autres photos occupent les côtés. Sur téléphone et écran haut, les informations restent sous la photo. Trois originaux non rognés, cadres en arche, sélection/ordre, rotation7s et pauses d’accessibilité conservés. Les largeurs des cadres s’interpolent pendant la rotation3D. Les très petits écrans paysage gardent un défilement vertical lisible plutôt que des boutons coupés.
+
+Aucun schéma, backend, dépendance, compte ou donnée commerciale changé. Prévisualisation privée indépendante du budget du premier écran public. Recettes et publication suivies dans outputs/home-hero-viewport-20261128 sur DATA ; ne pas annoncer la publication avant sa preuve.
+
 ## Hero fashion à rotation circulaire — 28 novembre 2026
 
 Trois originaux distincts restent visibles aussi sur téléphone, avec le produit actif au premier plan. Son nom, prix, couleurs et action sont contenus dans son propre cadre. Les deux côtés occupent la largeur sans colonnes vides. Une trajectoire circulaire avec profondeur remplace les fondus indépendants ; la taille de la scène reste stable. La sélection et l’ordre du dashboard, le cycle de sept secondes et les arrêts survol/toucher/clavier/onglet masqué/hors écran/mouvement réduit sont conservés. Les commandes restent accessibles au clavier et discrètes par défaut.

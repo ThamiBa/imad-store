@@ -30,6 +30,7 @@ for (const width of [320, 390, 1440]) {
         const collections = page.locator("#collections");
         const hero = page.locator(".editorial-hero");
         const frame = page.locator(".home-hero-carousel");
+        await expect(frame).toHaveAttribute("style", /--hero-viewport-clearance/);
         // The inherited inner width used to leave a 48px empty strip beside the photo.
         const frameBox = (await frame.boundingBox())!;
         const heroBox = (await hero.boundingBox())!;
@@ -57,8 +58,15 @@ for (const width of [320, 390, 1440]) {
         const copy = (await hero.locator(".hero-copy").boundingBox())!;
         const visual = (await hero.locator(".hero-visual").boundingBox())!;
         expect(copy.width).toBeGreaterThan(100);
-        expect(Math.abs(visual.x - copy.x)).toBeLessThan(1);
-        expect(copy.y).toBeGreaterThanOrEqual(visual.y + visual.height - 1);
+        if (width >= 640) {
+            await expect(frame).toHaveAttribute("data-landscape-fit", "true");
+            expect(copy.x).toBeGreaterThanOrEqual(visual.x + visual.width - 1);
+            expect(copy.y).toBeLessThanOrEqual(visual.y);
+            expect(Math.abs(visual.y + visual.height - copy.y - copy.height)).toBeLessThan(1);
+        } else {
+            expect(Math.abs(visual.x - copy.x)).toBeLessThan(1);
+            expect(copy.y).toBeGreaterThanOrEqual(visual.y + visual.height - 1);
+        }
         expect(copy.y + copy.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
         await expect(hero.locator(".hero-editorial-heading")).toBeVisible();
         expect((await hero.boundingBox())!.height).toBeLessThan(width < 768 ? 640 : 1150);

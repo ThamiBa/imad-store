@@ -30,3 +30,24 @@ test("Circular positions preserve the centre and join in both directions without
       }
   }
 });
+
+test("Compact frames interpolate their width without leaving the circular stage", () => {
+  for (const width of [1004, 1450, 1900])
+    for (const direction of [-1, 1])
+      for (const slot of [-1, 0, 1]) {
+        const start = width * (slot + direction === 0 ? 0.5 : 0.25);
+        const end = width * (slot === 0 ? 0.5 : 0.25);
+        const frames = orbitFrames(slot, direction, width, end, start);
+        assert.equal(parseFloat(frames[0].width!), start);
+        assert.equal(parseFloat(frames.at(-1)!.width!), end);
+        for (const frame of frames) {
+          const card = parseFloat(frame.width!);
+          const [x, , z] = frame.transform
+            .match(/translate3d\(([^)]+)\)/)![1]
+            .split(",")
+            .map(parseFloat);
+          const scale = Number(frame.transform.match(/scale\(([^)]+)\)/)![1]);
+          assert.ok(((Math.abs(x) + (card * scale) / 2) * 1200) / (1200 - z) <= width / 2 + 0.1);
+        }
+      }
+});

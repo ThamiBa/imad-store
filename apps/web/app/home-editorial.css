@@ -1,6 +1,19 @@
 .hero-editorial {
   --hero-caption-height: 220px;
+  --hero-natural-photo-height: 45cqw;
   overflow-anchor: none;
+}
+.hero-editorial[data-viewport-fit] .editorial-hero {
+  --hero-photo-height: min(
+    var(--hero-natural-photo-height),
+    max(
+      64px,
+      calc(
+        100svh - var(--hero-viewport-clearance, var(--hero-fallback-clearance, 360px)) -
+          var(--hero-caption-budget, var(--hero-caption-height))
+      )
+    )
+  );
 }
 /* Original photos and merchant copy, composed as a full-width fashion carousel. */
 .store-shell .storefront-home .home-hero-carousel.hero-editorial {
@@ -70,6 +83,12 @@
   position: relative;
   width: 44%;
 }
+.hero-editorial[data-slide-count="1"] {
+  --hero-natural-photo-height: 55cqw;
+}
+.hero-editorial[data-slide-count="1"] .editorial-hero {
+  --hero-caption-budget: min(var(--hero-caption-height), 200px);
+}
 .hero-editorial[data-slide-count="1"][data-caption-density] .hero-copy {
   --hero-caption-height: auto;
 }
@@ -79,7 +98,9 @@
 }
 .hero-orbit-stage {
   position: relative;
-  height: calc(45cqw + var(--hero-caption-height) + 8px);
+  height: calc(
+    var(--hero-photo-height, var(--hero-natural-photo-height)) + var(--hero-caption-height) + 17px
+  );
   isolation: isolate;
   touch-action: pan-y pinch-zoom;
 }
@@ -119,7 +140,7 @@
 .store-shell .storefront-home .hero-editorial :is(.hero-visual, .hero-supporting-visual) {
   position: relative;
   width: 100%;
-  height: auto;
+  height: var(--hero-photo-height, auto);
   min-height: 0;
   max-height: none;
   aspect-ratio: 4 / 5;
@@ -277,17 +298,15 @@
   outline-offset: 2px;
 }
 @container (max-width: 639px) {
-  .hero-editorial .hero-copy {
+  .hero-editorial .editorial-hero {
     --hero-caption-height: 184px;
+    --hero-natural-photo-height: 52.5cqw;
   }
-  .hero-editorial[data-caption-density="rich"] .hero-copy {
+  .hero-editorial[data-caption-density="rich"] .editorial-hero {
     --hero-caption-height: 260px;
   }
-  .hero-editorial .hero-orbit-stage {
-    --hero-caption-height: 184px;
-  }
-  .hero-editorial[data-caption-density="rich"] .hero-orbit-stage {
-    --hero-caption-height: 260px;
+  .hero-editorial[data-slide-count="1"] .editorial-hero {
+    --hero-natural-photo-height: 95cqw;
   }
   .hero-editorial[data-slide-count="1"] .hero-orbit-card {
     width: 76%;
@@ -303,9 +322,6 @@
   .hero-editorial-heading {
     font-size: clamp(30px, 8cqw, 46px);
     padding-block: 10px 14px;
-  }
-  .hero-orbit-stage {
-    height: calc(52.5cqw + var(--hero-caption-height) + 8px);
   }
   .hero-orbit-card[data-slot="-1"] {
     transform: translateX(-50%) translateX(-27cqw) translateY(30px) rotateY(10deg) scale(0.91);
@@ -351,6 +367,99 @@
   .store-shell .storefront-home .hero-editorial .hero-actions svg {
     display: block;
     width: 14px;
+  }
+}
+/* Keep the complete public hero above the fold on ordinary laptop screens.
+   Original images use contain; only the surrounding photo slot gets shorter. */
+@media (min-width: 640px) and (max-height: 1000px) {
+  .hero-editorial[data-viewport-fit] {
+    --hero-caption-height: 176px;
+    --hero-fallback-clearance: 304px;
+  }
+  .hero-editorial[data-viewport-fit][data-caption-density="rich"] {
+    --hero-caption-height: 206px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-editorial-masthead {
+    padding-block: 4px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-editorial-masthead bdi {
+    font-size: 20px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-editorial-heading {
+    font-size: clamp(30px, 4.5svh, 44px);
+    padding-block: 4px 6px;
+  }
+  .store-shell .storefront-home .hero-editorial[data-viewport-fit] .hero-copy {
+    padding: 8px 12px;
+  }
+  .store-shell .storefront-home .hero-editorial[data-viewport-fit] .hero-copy h1 {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+  .store-shell .storefront-home .hero-editorial[data-viewport-fit] .hero-copy .hero-product-price {
+    font-size: 28px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-product-content {
+    gap: 4px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-editorial-note {
+    padding-block: 2px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-collection-link {
+    margin-top: 0;
+  }
+}
+@media (max-width: 639px) and (max-height: 740px) {
+  /* The site header already identifies the brand on short phones. */
+  .hero-editorial[data-viewport-fit] .hero-editorial-masthead {
+    display: none;
+  }
+}
+/* A wide, short screen uses the room beside the main photograph for its copy.
+   Three uncropped portrait photographs still span the full circular stage. */
+.hero-editorial[data-landscape-fit] {
+  --hero-natural-photo-height: 31.25cqw;
+}
+.hero-editorial[data-landscape-fit][data-caption-density] {
+  --hero-caption-height: 0px;
+}
+.hero-editorial[data-landscape-fit] .hero-orbit-card {
+  width: 25%;
+}
+.hero-editorial[data-landscape-fit] .hero-orbit-card.is-central {
+  width: 50%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 50% 50% 32px 32px / 30% 30% 32px 32px;
+}
+.store-shell .storefront-home .hero-editorial[data-landscape-fit] .hero-visual {
+  height: calc(var(--hero-photo-height) - 24px);
+  margin-top: 24px;
+}
+.store-shell .storefront-home .hero-editorial[data-landscape-fit] .hero-copy {
+  height: 100%;
+  padding: 14px;
+}
+.hero-editorial[data-landscape-fit] .hero-product-content {
+  justify-content: center;
+  gap: 12px;
+}
+.store-shell .storefront-home .hero-editorial[data-landscape-fit] .hero-copy h1 {
+  font-size: clamp(20px, 2.1cqw, 30px);
+}
+.store-shell .storefront-home .hero-editorial[data-landscape-fit] .hero-copy .hero-product-price {
+  font-size: clamp(28px, 3cqw, 42px);
+}
+.store-shell .storefront-home .hero-editorial[data-landscape-fit] .hero-actions {
+  margin-top: 8px;
+}
+@media (max-width: 639px) and (max-height: 620px) {
+  .hero-editorial[data-viewport-fit] .hero-editorial-heading {
+    font-size: 26px;
+    padding-block: 4px;
+  }
+  .hero-editorial[data-viewport-fit] .hero-editorial-note {
+    display: none;
   }
 }
 /* Homepage grid and its private preview keep their existing responsive layout. */

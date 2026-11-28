@@ -34,3 +34,11 @@ Le hero conserve la sélection et l’ordre configurés dans Contenu du site. Le
 Le cycle automatique reste de sept secondes, si activé dans le dashboard et si le navigateur n’exige pas un mouvement réduit. Le toucher et la navigation manuelle suspendent le cycle, ainsi que le focus clavier. Le survol suspend temporairement ; l’onglet masqué ou le hero hors écran suspendent aussi. Le bouton pause/reprise reste accessible au clavier ; les commandes minimales se révèlent au focus. Aucune commande ne doit être supprimée seulement pour masquer son apparence.
 
 Les cartes encadrées sont partagées par l’accueil, son aperçu privé, le catalogue et les pages de catégories. Les descriptions sont celles du marchand, nettoyées pour l’affichage et abrégées ; rien n’est inventé si elles manquent. Disponibilité, tailles, remises réelles et livraison gratuite restent présentées lorsque ces données existent. La fiche produit conserve l’ensemble des informations et le vrai choix de variante. L’affichage n’effectue aucune commande ou modification de stock.
+
+## Hauteur du hero et fenêtre visible
+
+Le hero public réserve la place réellement prise par l’en-tête, le titre, le lien de collection et le dock tactile avant de dimensionner ses photos à partir de `100svh`. La mesure ne dépend pas du défilement et observe uniquement les éléments extérieurs aux photos, pour éviter les boucles de redimensionnement. Une prévisualisation privée reste indépendante de la position du panneau d’administration.
+
+Entre 600 et 1000 px de hauteur, si le bandeau fait au moins 640 px de large, le cadre central en arche est partagé entre photo et informations, côte à côte ; les deux autres cadres restent en arche. Les largeurs interpolent entre 25 % et 50 % sur la même trajectoire3D. Sur téléphone et sur écran haut, la légende reste sous la photo. Les contrôles gardent 44 px au minimum ; photos originales en contain. Un téléphone en paysage extrêmement court garde un défilement vertical normal, pour que le texte reste lisible et accessible.
+
+Régression : tests/ui/hero-viewport-fit.spec.ts couvre le premier écran à 320 × 568, 320 × 667, 390 × 844, 768 × 1024, 1024 × 768, 1470 × 756 et 1920 × 900, le redimensionnement après défilement, les animations de largeur et le repli paysage court. Les promotions longues restent aussi testées dans l’aperçu privé.

@@ -23,9 +23,24 @@ export function orbitPose(angle: number, width: number, cardWidth: number) {
   };
 }
 
-export function orbitFrames(slot: number, direction: number, width: number, cardWidth: number) {
+export function orbitFrames(
+  slot: number,
+  direction: number,
+  width: number,
+  cardWidth: number,
+  fromCardWidth?: number,
+) {
   return Array.from({ length: 41 }, (_, frame) => ({
-    ...orbitPose((slot + direction * (1 - frame / 40)) * 120, width, cardWidth),
+    ...orbitPose(
+      (slot + direction * (1 - frame / 40)) * 120,
+      width,
+      fromCardWidth === undefined
+        ? cardWidth
+        : fromCardWidth + ((cardWidth - fromCardWidth) * frame) / 40,
+    ),
+    ...(fromCardWidth === undefined
+      ? {}
+      : { width: `${fromCardWidth + ((cardWidth - fromCardWidth) * frame) / 40}px` }),
     offset: frame / 40,
   }));
 }
