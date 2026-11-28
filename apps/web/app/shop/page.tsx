@@ -411,6 +411,7 @@ export default async function ShopPage({
                                     key={p.id}
                                     headingLevel={3}
                                     eagerImage={index === 0}
+                                    framed
                                     preferredSize={value("size") || undefined}
                                     preferredColor={selectedColor || undefined}
                                     returnTo={queryLink({ page: result.page > 1 ? result.page : null })}

@@ -19,6 +19,7 @@ import "./home-polish.css";
 import "./catalog-product-polish.css";
 import "./branding.css";
 import "./home-editorial.css";
+import "./framed-product-cards.css";
 import { Providers } from "@/components/Providers";
 import StoreLayoutWrapper from "@/components/layout/StoreLayoutWrapper";
 

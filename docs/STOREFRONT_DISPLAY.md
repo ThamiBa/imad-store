@@ -1,3 +1,11 @@
+## Cartes communes : accueil, catalogue et catégories
+
+Le composant `ProductCard` propose la présentation `framed` sur l’accueil et `/shop`, y compris ses pages de catégories. `framed-product-cards.css` porte l’habillage commun ; `home-editorial.css` conserve le hero et la grille propre à l’accueil. Le catalogue garde ses filtres, ses liens de variantes et son contexte de retour. Les photos commerciales restent les fichiers existants, sans détourage ni remplacement. Les listes exclusivement composées de photos prévues carrées gardent un ratio carré ; les autres utilisent le portrait 3:4 avec `contain`.
+
+Grille catalogue : deux colonnes sous 768 px, trois de 768 à 1023 px et quatre à partir de 1024 px ; un, deux ou trois résultats sont centrés et limités en largeur sur ordinateur. Les actions restent tactiles, les titres/descriptions longs bornés, les prix centrés ; livraison gratuite, prix barré, offres de quantité, variantes et disponibilité restent factuels.
+
+La recette isolée couvre le catalogue et une catégorie à 320/390/768/1440 px, les sources photo, prix et promotions, le cadre des informations et le parcours couleur/taille/retour aux résultats. Les contrôles en navigateur redimensionné ne constituent pas une recette sur de vrais téléphones.
+
 # Affichage de la boutique et statistiques
 
 Les sections Femme/Homme et la catégorie ouverte forment le contexte de navigation. Le compteur de filtres et « Effacer » concernent les critères de recherche, prix, couleur, taille, disponibilité et tri ; ils conservent ce contexte. Les filtres restent dans un formulaire GET unique, avec brouillon conservé à la fermeture, gestion du focus et fermeture par Échap.
