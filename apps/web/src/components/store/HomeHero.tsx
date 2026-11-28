@@ -57,10 +57,22 @@ export function HomeHero({
   const activeIndex = index % Math.max(1, slides.length);
   const active = slides[activeIndex];
   const multiple = slides.length > 1;
+  // Reserve the same caption space for every slide, including real promotions/text colours.
+  const richCaption = slides.some(
+    (slide) =>
+      slide.price === undefined ||
+      (slide.compareAtPrice !== undefined &&
+        slide.price !== undefined &&
+        slide.compareAtPrice > slide.price) ||
+      slide.colors
+        ?.slice(0, 4)
+        .some((color) => !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color.value)),
+  );
   const stage = useRef<HTMLDivElement>(null);
   const direction = useRef(1);
   const previousIndex = useRef(activeIndex);
   const [stageWidth, setStageWidth] = useState(0);
+  const cardRatio = stageWidth < 640 ? (multiple ? 0.42 : 0.76) : multiple ? 0.36 : 0.44;
   const cards = slides.flatMap((slide, number) => {
     const slot =
       number === activeIndex
@@ -160,6 +172,8 @@ export function HomeHero({
     <section
       ref={root}
       className={`home-hero-carousel hero-editorial${minimalControls ? " hero-minimal" : ""}`}
+      data-slide-count={slides.length}
+      data-caption-density={richCaption ? "rich" : "normal"}
       data-rotation-state={
         !autoplay
           ? "manual"
@@ -230,11 +244,7 @@ export function HomeHero({
               aria-hidden={slot === 0 ? undefined : true}
               style={
                 stageWidth
-                  ? (orbitPose(
-                      slot * 120,
-                      stageWidth,
-                      stageWidth * (stageWidth < 640 ? 0.42 : 0.36),
-                    ) as CSSProperties)
+                  ? (orbitPose(slot * 120, stageWidth, stageWidth * cardRatio) as CSSProperties)
                   : undefined
               }
             >

@@ -4,6 +4,23 @@ const root = (page: Page) => page.locator(".home-category-rail");
 const nav = (page: Page) =>
   root(page).getByRole("navigation", { name: "فئات المتجر", exact: true });
 const offset = (page: Page) => nav(page).evaluate((el) => Math.abs(el.scrollLeft));
+// Browser-native smooth scrolling is not advanced by Playwright's JavaScript clock.
+async function settledOffset(page: Page) {
+  let previous = NaN,
+    stable = 0;
+  await expect
+    .poll(
+      async () => {
+        const current = await offset(page);
+        stable = Math.abs(current - previous) < 0.5 ? stable + 1 : 0;
+        previous = current;
+        return stable;
+      },
+      { intervals: [100, 100, 100, 100] },
+    )
+    .toBeGreaterThanOrEqual(3);
+  return previous;
+}
 
 for (const width of [320, 390, 1440]) {
   test(`Category photos keep their names below and sections stay distinct at ${width}px`, async ({
@@ -103,7 +120,7 @@ for (const direction of ["rtl", "ltr"]) {
     await expect(
       root(page).getByRole("button", { name: "الفئات التالية", exact: true }),
     ).toBeDisabled();
-    const edge = await offset(page);
+    const edge = await settledOffset(page);
     expect(edge).toBeGreaterThan(stopped + 20);
     await page.clock.fastForward(6500);
     await expect.poll(async () => Math.abs((await offset(page)) - step)).toBeLessThan(2);
