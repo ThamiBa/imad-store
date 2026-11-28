@@ -67,6 +67,7 @@ const result = spawnSync(
         "tests/resale-installation.test.ts",
         "tests/campaign-attribution.test.ts",
         "tests/media-buyer.test.ts",
+        "tests/media-review-demo.test.ts",
         "tests/fresh-runtime-installation.test.ts",
         "tests/deskcomm-form.test.ts",
         "tests/checkout-assistance.test.ts",

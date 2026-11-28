@@ -121,6 +121,7 @@ export async function PolicyPage({ kind }: { kind: "delivery" | "returns" | "pri
                     {content.businessName} — {content.businessAddress}
                 </p>
             )}
+            {kind === "privacy" && <p><Link href="/privacy/media-buyer">بيانات Meta و Media Buyer</Link> · <Link href="/data-deletion">طلب حذف البيانات</Link></p>}
             <Link className="btn-primary" href="/contact">
                 تواصلوا معنا
             </Link>

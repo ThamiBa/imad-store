@@ -493,16 +493,29 @@ test("Creation cohorts, real delivery/return codes, historic confirmations, unkn
   await assert.rejects(getReport({ adId: secondAd }), /pas connue/);
   await assert.rejects(getReport({ campaignId: "99999" }), /filtres publicitaires/);
   assert(before.length > 0);
-  const expired = await p.order.create({ data: { ...base, status: "PENDING", campaignAttributionExpiresAt: new Date(now.getTime() - 1) } });
+  const expired = await p.order.create({
+    data: { ...base, status: "PENDING", campaignAttributionExpiresAt: new Date(now.getTime() - 1) },
+  });
   const { purgeExpiredCampaigns } = await import("../backend/src/lib/campaign-attribution");
   try {
     await p.$queryRaw`SELECT set_config('TimeZone', 'America/Los_Angeles', false)`;
     await purgeExpiredCampaigns(now);
     const cleared = await p.order.findUniqueOrThrow({ where: { id: expired.id } });
-    assert.equal(cleared.campaignAttribution, null); assert.equal(cleared.campaignAttributionExpiresAt, null);
-    const business = ({ campaignAttribution: _a, campaignAttributionExpiresAt: _e, ...rest }: any) => rest;
-    assert.deepEqual(business(cleared), business(expired), "Retention changes no commercial field or business timestamp");
-  } finally { await p.$queryRaw`SELECT set_config('TimeZone', 'UTC', false)`; }
+    assert.equal(cleared.campaignAttribution, null);
+    assert.equal(cleared.campaignAttributionExpiresAt, null);
+    const business = ({
+      campaignAttribution: _a,
+      campaignAttributionExpiresAt: _e,
+      ...rest
+    }: any) => rest;
+    assert.deepEqual(
+      business(cleared),
+      business(expired),
+      "Retention changes no commercial field or business timestamp",
+    );
+  } finally {
+    await p.$queryRaw`SELECT set_config('TimeZone', 'UTC', false)`;
+  }
 });
 test("Recommendations are justified, conservative, currency-aware and never propose an automatic Meta write", () => {
   const { mediaRecommendation } = report;
@@ -577,4 +590,138 @@ test("Disconnect and account/MFA changes invalidate in-flight credentials; brows
     .send({ revision: (await cfg()).revision, targetCents: 100 })
     .expect(403);
   assert(calls.every((c) => c.method === "GET" && c.url.host === "graph.facebook.com"));
+});
+
+test("Explicit scoped Meta erasure requires administrator/password/MFA/confirmation and preserves all commercial fields", async () => {
+  await lib.connectMeta(actor, {
+    revision: (await cfg()).revision,
+    currentPassword: pwd,
+    accountId,
+    token,
+  });
+  await sync();
+  const input = {
+    revision: (await cfg()).revision,
+    currentPassword: pwd,
+    accountId,
+    confirmation: "SUPPRIMER",
+  };
+  const graphBefore = calls.length;
+  await api("post", "erase-data", header(readerId, "STAFF")).send(input).expect(403);
+  await assert.rejects(lib.eraseMetaData(actor, { ...input, confirmation: "" }));
+  await assert.rejects(lib.eraseMetaData(actor, { ...input, accountId: "99999" }), /changé/);
+  await assert.rejects(
+    lib.eraseMetaData(actor, { ...input, currentPassword: "incorrect" }),
+    /incorrect/,
+  );
+  const { sealMfaSecret, mfaTotp } = await import("../backend/src/lib/admin-mfa");
+  await p.adminMfa.create({
+    data: {
+      userId: uid,
+      enabledAt: new Date(),
+      secretCiphertext: sealMfaSecret(uid, "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"),
+    },
+  });
+  await assert.rejects(lib.eraseMetaData(actor, input), /code/);
+  const other = "99999999999999999999";
+  await p.metaAd.create({
+    data: {
+      accountId: other,
+      adId: "other-ad",
+      campaignId: "other-campaign",
+      campaignName: "other",
+      adsetId: "other-set",
+      adsetName: "other",
+      adName: "other",
+    },
+  });
+  const otherBefore = await p.metaAd.findMany({ where: { accountId: other } });
+  const before = JSON.parse(await commerce());
+  const known = await p.metaAd.findMany({ where: { accountId } });
+  const receipt = await lib.eraseMetaData(actor, {
+    ...input,
+    code: mfaTotp("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP").generate(),
+  });
+  assert((await p.adminMfa.findUnique({ where: { userId: uid } })).lastUsedStep !== null);
+  await p.adminMfa.delete({ where: { userId: uid } });
+  assert.equal(receipt.receipt.accountId, accountId);
+  assert(receipt.receipt.ads > 0);
+  assert(receipt.receipt.orderAttributions > 0);
+  const after = JSON.parse(await commerce());
+  const withoutAttribution = (rows: any[]) =>
+    rows.map(({ campaignAttribution: _a, campaignAttributionExpiresAt: _e, ...rest }) => rest);
+  assert.deepEqual(withoutAttribution(after.orders), withoutAttribution(before.orders));
+  for (const order of before.orders) {
+    const tags = order.campaignAttribution?.tags;
+    const matched = known.some(
+      (a: any) =>
+        a.adId === tags?.ad_id &&
+        a.adsetId === tags?.adset_id &&
+        a.campaignId === tags?.campaign_id,
+    );
+    const fresh = after.orders.find((o: any) => o.id === order.id);
+    if (matched) {
+      assert.equal(fresh.campaignAttribution, null);
+      assert.equal(fresh.campaignAttributionExpiresAt, null);
+    } else assert.deepEqual(fresh, order, "Unmatched source stays unchanged");
+  }
+  assert.deepEqual(after.stock, before.stock);
+  assert.deepEqual(after.parcels, before.parcels);
+  assert.deepEqual(after.events, before.events);
+  assert.equal(await p.metaAd.count({ where: { accountId } }), 0);
+  assert.equal(await p.metaDailySpend.count({ where: { accountId } }), 0);
+  assert.equal(await p.metaSyncDay.count({ where: { accountId } }), 0);
+  assert.deepEqual(await p.metaAd.findMany({ where: { accountId: other } }), otherBefore);
+  assert.equal((await cfg()).tokenCiphertext, null);
+  assert.equal((await cfg()).accountId, null);
+  const audit = await p.accessEvent.findUnique({ where: { id: receipt.receipt.reference } });
+  await api("get", "erasure-receipts", header(readerId, "STAFF")).expect(403);
+  const history = await api("get", "erasure-receipts").expect(200);
+  assert.equal(history.body.data[0].reference, receipt.receipt.reference);
+  assert.equal(audit.action, "MEDIA_BUYER_DATA_ERASED");
+  assert.equal(audit.actorId, uid);
+  assert.equal(audit.targetId, accountId);
+  assert.equal(calls.length, graphBefore, "Erasure never contacts Meta");
+  await assert.rejects(lib.eraseMetaData(actor, input), /changé/);
+  assert.equal(await p.accessEvent.count({ where: { action: "MEDIA_BUYER_DATA_ERASED" } }), 1);
+});
+
+test("Erasure cancels the publication lease of a running import; it cannot resurrect erased data", async () => {
+  await lib.connectMeta(actor, {
+    revision: (await cfg()).revision,
+    currentPassword: pwd,
+    accountId,
+    token,
+  });
+  await sync();
+  let entered!: () => void, release!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  delay = async () => {
+    entered();
+    await hold;
+  };
+  const running = sync();
+  const rejected = assert.rejects(running, /changé/);
+  try {
+    await ready;
+    await lib.eraseMetaData(actor, {
+      revision: (await cfg()).revision,
+      currentPassword: pwd,
+      accountId,
+      confirmation: "SUPPRIMER",
+    });
+  } finally {
+    delay = null;
+    release();
+  }
+  await rejected;
+  assert.equal(await p.metaAd.count({ where: { accountId } }), 0);
+  assert.equal(await p.metaDailySpend.count({ where: { accountId } }), 0);
+  assert.equal((await cfg()).tokenCiphertext, null);
+  assert.equal((await cfg()).lastError, null);
 });

@@ -106,6 +106,7 @@ export function Footer() {
                 <div className="footer-legal">
                     <small dir="ltr">© {new Date().getFullYear()} {brand.name}</small>
                     <Link href="/privacy">سياسة الخصوصية</Link>
+                    <Link href="/data-deletion">طلب حذف البيانات</Link>
                 </div>
                 {settings?.codEnabled === true && (
                     <span className="footer-payment">

@@ -10,6 +10,8 @@ import {
   mediaConnection,
   connectMeta,
   disconnectMeta,
+  eraseMetaData,
+  metaErasureReceipts,
   setMediaTarget,
   syncMetaSpend,
 } from "../lib/media-buyer-connection";
@@ -27,6 +29,9 @@ mediaBuyerRoutes.get("/report", async (req, res) => {
   res.json({ success: true, data: await mediaReport(req.query) });
 });
 mediaBuyerRoutes.use(requireAdmin);
+mediaBuyerRoutes.get("/erasure-receipts", async (req, res) => {
+  res.json({ success: true, data: await metaErasureReceipts((req as AuthRequest).user!) });
+});
 mediaBuyerRoutes.use(
   rateLimit({ windowMs: 15 * 60000, limit: 10, standardHeaders: true, legacyHeaders: false }),
 );
@@ -41,4 +46,8 @@ mediaBuyerRoutes.put("/target", async (req, res) => {
 });
 mediaBuyerRoutes.post("/sync", async (req, res) => {
   res.json({ success: true, data: await syncMetaSpend((req as AuthRequest).user!, req.body) });
+});
+
+mediaBuyerRoutes.post("/erase-data", async (req, res) => {
+  res.json({ success: true, data: await eraseMetaData((req as AuthRequest).user!, req.body) });
 });

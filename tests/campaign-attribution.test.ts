@@ -125,6 +125,9 @@ test("Consent precedes storage; last tagged touch survives navigation, refusal, 
   location.search = "?stats_test=1&ad_id=12345";
   assert.equal(captureCampaign(), null);
   location.search = "?ad_id=12345";
+  location.pathname = "/meta-review";
+  assert.equal(captureCampaign(), null, "the reviewer demo cannot capture ad attribution");
+  location.pathname = "/";
   chooseCampaignConsent(true);
   assert.ok(captureCampaign());
   Object.defineProperty(globalThis, "localStorage", {

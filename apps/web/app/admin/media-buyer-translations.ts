@@ -1,21 +1,31 @@
 export const mediaArabic: Record<string, string> = {
-  "Le jeton Meta est expiré ou invalide. Reconnectez le compte.": "رمز Meta منتهي الصلاحية أو غير صالح. أعد ربط الحساب.",
-  "Meta refuse cet accès. Vérifiez la permission ads_read et l’accès au compte publicitaire.": "رفضت Meta الوصول. تحقق من صلاحية ads_read والوصول للحساب الإعلاني.",
-  "Meta limite temporairement les lectures. Réessayez plus tard avec une période plus courte.": "تحد Meta القراءات مؤقتاً. أعد المحاولة لاحقاً بفترة أقصر.",
-  "La lecture Meta est indisponible. Les dernières dépenses conservées restent inchangées.": "قراءة Meta غير متاحة. تبقى آخر المصاريف المحفوظة دون تغيير.",
-  "La réponse Meta est incomplète ou invalide. Les dépenses conservées restent inchangées.": "رد Meta غير مكتمل أو غير صالح. تبقى المصاريف المحفوظة دون تغيير.",
-  "Les réglages Media Buyer ont changé. Actualisez le module.": "تغيرت إعدادات Media Buyer. حدّث الوحدة.",
+  "Le jeton Meta est expiré ou invalide. Reconnectez le compte.":
+    "رمز Meta منتهي الصلاحية أو غير صالح. أعد ربط الحساب.",
+  "Meta refuse cet accès. Vérifiez la permission ads_read et l’accès au compte publicitaire.":
+    "رفضت Meta الوصول. تحقق من صلاحية ads_read والوصول للحساب الإعلاني.",
+  "Meta limite temporairement les lectures. Réessayez plus tard avec une période plus courte.":
+    "تحد Meta القراءات مؤقتاً. أعد المحاولة لاحقاً بفترة أقصر.",
+  "La lecture Meta est indisponible. Les dernières dépenses conservées restent inchangées.":
+    "قراءة Meta غير متاحة. تبقى آخر المصاريف المحفوظة دون تغيير.",
+  "La réponse Meta est incomplète ou invalide. Les dépenses conservées restent inchangées.":
+    "رد Meta غير مكتمل أو غير صالح. تبقى المصاريف المحفوظة دون تغيير.",
+  "Les réglages Media Buyer ont changé. Actualisez le module.":
+    "تغيرت إعدادات Media Buyer. حدّث الوحدة.",
   "Le jeton Meta doit être reconfiguré.": "يجب إعادة إعداد رمز Meta.",
   "La période ne peut pas se terminer dans le futur.": "لا يمكن أن تنتهي الفترة في المستقبل.",
   "Choisissez une période de 1 à 90 jours.": "اختر فترة من يوم واحد إلى 90 يوماً.",
   "Connectez le compte Meta avant de synchroniser.": "اربط حساب Meta قبل المزامنة.",
   "Une synchronisation Meta est déjà en cours.": "هناك مزامنة Meta جارية بالفعل.",
-  "La devise ou le fuseau Meta a changé. Reconnectez le compte avant de synchroniser.": "تغيرت عملة Meta أو منطقتها الزمنية. أعد ربط الحساب قبل المزامنة.",
+  "La devise ou le fuseau Meta a changé. Reconnectez le compte avant de synchroniser.":
+    "تغيرت عملة Meta أو منطقتها الزمنية. أعد ربط الحساب قبل المزامنة.",
   "Renseignez un jeton Meta pour ce compte publicitaire.": "أدخل رمز Meta لهذا الحساب الإعلاني.",
-  "Saisissez le code de l’application ou un code de secours.": "أدخل رمز التطبيق أو رمزاً احتياطياً.",
+  "Saisissez le code de l’application ou un code de secours.":
+    "أدخل رمز التطبيق أو رمزاً احتياطياً.",
   "Votre mot de passe actuel est incorrect.": "كلمة المرور الحالية غير صحيحة.",
-  "Cette publicité n’est pas connue dans le compte sélectionné.": "هذا الإعلان غير معروف في الحساب المحدد.",
-  "Les filtres publicitaires ne correspondent pas au compte sélectionné.": "فلاتر الإعلانات لا تتوافق مع الحساب المحدد.",
+  "Cette publicité n’est pas connue dans le compte sélectionné.":
+    "هذا الإعلان غير معروف في الحساب المحدد.",
+  "Les filtres publicitaires ne correspondent pas au compte sélectionné.":
+    "فلاتر الإعلانات لا تتوافق مع الحساب المحدد.",
   "Vérifiez les champs indiqués": "تحقق من الحقول المحددة",
   "Filtres modifiés : cliquez sur Afficher pour les appliquer.":
     "تم تغيير الفلاتر: اضغط عرض لتطبيقها.",
@@ -164,4 +174,24 @@ export const mediaArabic: Record<string, string> = {
     "أدخل مبلغاً بالدرهم مع منزلتين عشريتين على الأكثر.",
   "Saisissez un coût cible entre 0,01 et 1 000 000 MAD.":
     "أدخل تكلفة مستهدفة بين 0,01 و1 000 000 درهم.",
+  "Supprimer les données Meta importées": "حذف بيانات Meta المستوردة",
+  "Cette action irréversible efface les dépenses, publicités et contrôles de synchronisation du compte affiché, ainsi que les attributions de commandes rapprochées de ces publicités. Elle déconnecte le compte et bloque les imports en cours. Les commandes, paiements, stocks et colis sont conservés.":
+    "هذا الإجراء نهائي ويحذف مصاريف وإعلانات وسجلات مزامنة الحساب المعروض وربط الطلبات المطابق لهذه الإعلانات. يفصل الحساب ويوقف الاستيراد الجاري، مع الاحتفاظ بالطلبات والمدفوعات والمخزون والطرود.",
+  "Les autres comptes, sauvegardes et exports sont à traiter séparément. Le jeton doit être révoqué dans Meta si nécessaire. Vérifiez l’autorité du demandeur avant de poursuivre.":
+    "تُعالج الحسابات الأخرى والنسخ الاحتياطية والملفات المصدّرة بشكل منفصل. يُلغى الرمز في Meta عند الحاجة. تحقق من صلاحية صاحب الطلب قبل المتابعة.",
+  "Recopiez l’identifiant du compte à supprimer": "أعد كتابة معرف الحساب المراد حذف بياناته",
+  "Tapez SUPPRIMER pour confirmer": "اكتب SUPPRIMER للتأكيد",
+  "Supprimer définitivement et déconnecter": "الحذف النهائي وفصل الحساب",
+  "Confidentialité Media Buyer": "خصوصية Media Buyer",
+  "Demander une suppression": "طلب حذف البيانات",
+  "Démonstration pour l’examinateur Meta": "عرض تجريبي لمراجع Meta",
+  "Suppression terminée. Référence": "تم الحذف. المرجع",
+  "Mot de passe pour la suppression": "كلمة المرور لتأكيد الحذف",
+  "Code Authenticator pour la suppression": "رمز المصادقة لتأكيد الحذف",
+  "Historique des suppressions": "سجل عمليات الحذف",
+  "Les 50 dernières opérations, avec leur référence et leur auteur. Relisez cet historique après une réponse perdue avant de réessayer.":
+    "آخر 50 عملية مع المرجع وصاحب العملية. راجع السجل بعد فقدان الرد قبل إعادة المحاولة.",
+  "Charger l’historique des suppressions": "تحميل سجل الحذف",
+  "Aucune suppression enregistrée.": "لا توجد عمليات حذف مسجلة.",
+  Auteur: "صاحب العملية",
 };
