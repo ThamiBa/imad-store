@@ -1,3 +1,9 @@
+## Cartes encadrées du catalogue et des catégories — 28 novembre 2026
+
+Candidat : habillage encadré partagé avec l’accueil, sans duplication du composant ni changement du hero. Photos originales, description réelle ou catégorie, prix/offres, couleurs disponibles, tailles et action restent dans le même cadre. Deux colonnes téléphone, trois tablette, quatre ordinateur ; résultats courts centrés. Les originaux carrés restent carrés dans une liste exclusivement concernée, les photos restent non rognées.
+
+Filtrage, tri, pagination, photo correspondant à la couleur filtrée, présélection taille/couleur et retour aux résultats conservés. Aucun changement serveur, migration, dépendance ou donnée commerciale. Recettes/publication privées sur DATA dans outputs/catalog-framed-cards-20261128 ; ne pas annoncer l’activation avant sa preuve.
+
 ## Accueil éditorial et cartes encadrées — 28 novembre 2026
 
 Candidat : présentation validée par le marchand, grand titre existant, produit actif en arche centrale et deux aperçus décoratifs sur ordinateur. Les fichiers photo du catalogue restent intacts, avec leur fond d’origine ; aucune silhouette ou vêtement n’est généré. Défilement existant de sept secondes conservé, photo/prix/couleurs/lien synchronisés, arrêt au toucher, survol, clavier, onglet masqué, hors écran ou préférence de mouvement réduit. Navigation clavier conservée avec commandes discrètes ; sélection et ordre du dashboard inchangés.

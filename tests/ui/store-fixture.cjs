@@ -67,6 +67,17 @@ const extraHomeCategories = ["alpha", "beta", "gamma"].map((name, i) => ({
   nameAr: ["مجموعة أوشحة تجريبية", "حقائب تجريبية", "إكسسوارات تجريبية"][i], nameFr: `Collection ${name}`,
   productImages: ["/images/catalogue-test/abaya.webp"],
 }));
+// Disposable, coherent catalogue data for the shared framed-card journey.
+const framedProducts = [
+  {...product, slug:"fixture-framed-sabot", category:coatCategory,
+    descriptionAr:"قطعة تجريبية محفوظة بوصفها وصورتها الأصلية.", compareAtPrice:280,
+    images:[...product.images,"/images/catalogue-test/abaya.webp"],
+    colorPhotos:[{colorKey:productColorKey(product.variants[3]),image:"/images/catalogue-test/abaya.webp"}]},
+  {...premium, category:coatCategory, freeShipping:false, images:coatCategory.productImages,
+    nameAr:"قطعة طويلة بتفاصيل ناعمة وإطلالة يومية مريحة", descriptionAr:"وصف تجريبي طويل لاختبار وضوح البطاقة. ".repeat(8)},
+  {...accessory, category:coatCategory, freeShipping:false, quantityDiscounts:[{minQuantity:2,totalPrice:90,unitPrice:45}]},
+  {...secondSource, category:coatCategory, freeShipping:false, images:coatCategory.productImages},
+];
 const catalogueAttempts = new Map();
 let metaDomainVerification = null;
 createServer((req, res) => {
@@ -100,6 +111,13 @@ createServer((req, res) => {
     if (url.searchParams.get("limit") === "8" && url.searchParams.get("availability") === "in-stock")
       return res.end(JSON.stringify({success:true,data:homeProducts,total:3,totalPages:1,page:1}));
     const search = url.searchParams.get("search");
+    if (search === "framed-fixture") {
+      const size=url.searchParams.get("size"),color=url.searchParams.get("color");
+      const items=framedProducts.filter(p => p.variants.some(v=>v.stock>0 &&
+        (!size || v.size===size) && (!color || v.color===color)));
+      return res.end(JSON.stringify({success:true,data:items,total:items.length,totalPages:items.length?1:0,page:1,
+        filterOptions:{sizes:["40","44","M"],colors:[{value:"#000000",label:"أسود"},{value:"#804000",label:"بني"}]}}));
+    }
     const section = url.searchParams.get("section");
     if (section) {
       if (!Object.hasOwn(catalogSections,section)) {
@@ -171,6 +189,7 @@ createServer((req, res) => {
   }
   else if (pathname === "/api/products/fixture-recommendations") data = {...product, slug:"fixture-recommendations"};
   else if (pathname === "/api/products/fixture-premium") data = premium;
+  else if (pathname === "/api/products/fixture-framed-sabot") data = framedProducts[0];
   else if (pathname === "/api/products/fixture-editorial") data = {...product,slug:"fixture-editorial",descriptionAr:"هاهي الـ ad copy بالعربية للموديلات بجوج 👇\nالموديل الأول – روبة واسعة ومريحة\n*للموقع :*\nروبة واسعة بقماش ناعم.\n*للإعلانات / تيك توك :*\nصيغة الإعلان\nالمنتج الآخر: جيوب وطيات."};
   else if (pathname === "/api/products/fixture-size-guide") data = {...premium,slug:"fixture-size-guide",category:coatCategory,variants:[...premium.variants,{...premium.variants[0],id:"333333333333333333333339",sku:"GUIDE-L",size:"L",stock:3}],productInformation:{composition:"خامة اختبار فقط",care:"تعليمات اختبار فقط",fit:"قصة اختبار فقط",sizeGuide:{basis:"GARMENT",verified:true,rows:[{size:"M",chest:100,length:120}]}}};
   else if (pathname === "/api/products/fixture-foot-guide") data = {...product,slug:"fixture-foot-guide",productInformation:{sizeGuide:{basis:"FOOT",verified:true,rows:[{size:"40",footLength:25.5}]}}};

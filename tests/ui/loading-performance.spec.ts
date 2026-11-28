@@ -24,7 +24,8 @@ for (const route of ["/", "/shop", "/products/fixture-sabot"]) {
     const initialResources = [...resources];
     await page.goto("/contact?stats_test=1"); // Flush diagnostic callbacks on document hide.
     expect(initialResources.filter(p => p === "/images/brand/imad-mode-selected-v1.webp")).toHaveLength(1);
-    if (route !== "/") expect(initialResources).not.toContain("/fonts/cormorant-wordmark.ttf");
+    // Framed catalogue prices now use the same demand-loaded editorial face as the hero.
+    if (route.startsWith("/products/")) expect(initialResources).not.toContain("/fonts/cormorant-wordmark.ttf");
     for (const metric of metrics) {
       expect(Number.isFinite(metric.value)).toBe(true);
       expect(metric.viewportWidth).toBe(390);

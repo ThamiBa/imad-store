@@ -19,7 +19,7 @@ for (const width of [390, 1440]) {
         const cover = page.locator(".catalog-card-image");
         await expect(cover).toHaveAttribute("href", /\/products\/fixture-premium\?/);
         await expect(cover).toHaveCSS("aspect-ratio", "3 / 4");
-        await expect(cover.locator("img")).toHaveCSS("object-fit", "cover");
+        await expect(cover.locator("img")).toHaveCSS("object-fit", "contain");
         await expect(cover.locator("img")).toHaveCSS("padding", "0px");
         await cover.click();
         const back = page.locator(".product-catalog-return");

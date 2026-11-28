@@ -1,0 +1,398 @@
+/* Framed merchandise shared by the homepage, catalogue and category pages. */
+.store-shell :is(.storefront-home .home-featured-products, .shop-page) .catalog-card-framed {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  padding: 12px;
+  overflow: hidden;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .catalog-card-image {
+  border-color: var(--line);
+  border-radius: 50% 50% 8px 8px / 32% 32% 8px 8px;
+  background: var(--warm);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .catalog-card-image
+  img {
+  object-fit: contain;
+  object-position: center bottom;
+  transform: none;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .stock-pill {
+  inset-inline: auto 8px;
+  top: auto;
+  bottom: 8px;
+  font-size: 10px;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .catalog-card-body {
+  padding: 16px 0 0;
+  gap: 10px;
+  text-align: center;
+  flex: 1;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-category {
+  display: none;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-title-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-title-row
+  :is(h2, h3) {
+  font-family: "Tajawal", sans-serif;
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--ink);
+  min-height: 2.9em;
+}
+.catalog-card-framed .card-description {
+  color: var(--soft-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 3.2em;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-price {
+  position: relative;
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 70px;
+  margin: 2px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-current-price {
+  flex-basis: auto;
+  font-family: "Cormorant Garamond", "DM Sans", serif;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--gold-dark);
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-current-price
+  > span {
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-option-preview {
+  justify-content: center;
+  gap: 8px;
+}
+.card-colors-heading {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--soft-ink);
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-color-label {
+  padding: 2px;
+  border: 1px solid var(--line);
+  background: none;
+  min-width: 22px;
+  min-height: 22px;
+  justify-content: center;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-color-label
+  i {
+  width: 16px;
+  height: 16px;
+}
+.catalog-card-framed .product-color-label:has(i) .product-color-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-bottom
+  .text-link {
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--gold-dark);
+  min-height: 44px;
+  justify-content: center;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-bottom
+  .text-link
+  svg {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .store-shell :is(.storefront-home .home-featured-products, .shop-page) .catalog-card-framed {
+    padding: 8px;
+    border-radius: 14px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .catalog-card-body {
+    padding-top: 12px;
+    gap: 8px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .card-title-row
+    :is(h2, h3) {
+    font-size: 15px;
+  }
+  .catalog-card-framed .card-description {
+    font-size: 12px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .product-current-price {
+    font-size: 26px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .product-current-price
+    > span {
+    font-size: 10px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .card-bottom
+    .text-link {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}
+@container (max-width: 640px) {
+  .store-shell :is(.storefront-home .home-featured-products, .shop-page) .catalog-card-framed {
+    padding: 8px;
+    border-radius: 14px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .catalog-card-body {
+    padding-top: 12px;
+    gap: 8px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .card-title-row
+    :is(h2, h3) {
+    font-size: 15px;
+  }
+  .catalog-card-framed .card-description {
+    font-size: 12px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .product-current-price {
+    font-size: 26px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .product-current-price
+    > span {
+    font-size: 10px;
+  }
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .card-bottom
+    .text-link {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-current-price {
+  font-size: 36px;
+}
+@media (max-width: 767px) {
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .product-current-price {
+    font-size: 26px;
+  }
+}
+@container (max-width: 640px) {
+  .store-shell
+    :is(.storefront-home .home-featured-products, .shop-page)
+    .catalog-card-framed
+    .product-current-price {
+    font-size: 26px;
+  }
+}
+
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-price,
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .product-current-price {
+  text-align: center;
+}
+.store-shell
+  :is(.storefront-home .home-featured-products, .shop-page)
+  .catalog-card-framed
+  .card-price {
+  flex-wrap: nowrap;
+  align-content: center;
+}
+
+/* Catalogue-only layout; filter panels, pagination and product links keep their behavior. */
+.store-shell .shop-page .catalog-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 24px;
+}
+.store-shell .shop-page .catalog-card-framed {
+  display: flex;
+  flex-direction: column;
+}
+.store-shell .shop-page .catalog-card-framed .catalog-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.store-shell .shop-page .catalog-card-framed .catalog-card-image {
+  border: 1px solid var(--line);
+}
+.store-shell .shop-page .catalog-card-framed .card-title-row :is(h2, h3) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.store-shell .shop-page .catalog-card-framed :is(.card-image-arrow, .variant-hint) {
+  display: none;
+}
+.store-shell .shop-page .catalog-card-framed .stock-pill {
+  max-width: calc(100% - 16px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.store-shell .shop-page .catalog-card-framed .product-size-preview {
+  color: var(--soft-ink);
+  font-size: 13px;
+}
+.store-shell .shop-page .catalog-card-framed .card-bottom {
+  border: 0;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.store-shell .shop-page .catalog-card-framed .card-bottom .text-link {
+  border: 1px solid var(--gold-dark);
+  padding: 9px 12px;
+  margin: 0;
+  font-size: 14px;
+  text-decoration: none;
+}
+/* Square originals stay square in a footwear/accessory-only result, without cropping. */
+.store-shell
+  .shop-page
+  .catalog-grid:not(:has(> .catalog-card:not([data-photo-shape="square"])))
+  .catalog-card-framed
+  .catalog-card-image {
+  aspect-ratio: 1 / 1;
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .store-shell .shop-page .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+@media (min-width: 768px) {
+  .store-shell .shop-page .catalog-grid:has(> :last-child:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 280px));
+    justify-content: center;
+  }
+  .store-shell .shop-page .catalog-grid:has(> :last-child:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 280px));
+    justify-content: center;
+  }
+  .store-shell .shop-page .catalog-grid:has(> :only-child) {
+    grid-template-columns: minmax(0, 280px);
+    justify-content: center;
+  }
+}
+@media (max-width: 767px) {
+  .store-shell .shop-page .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .store-shell .shop-page .catalog-grid:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 340px;
+    margin-inline: auto;
+  }
+  .store-shell .shop-page .catalog-card-framed .card-bottom .text-link {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}
