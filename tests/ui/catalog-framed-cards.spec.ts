@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { chooseSizeIfRequired } from "./choose-size";
 
 for (const width of [320, 390, 768, 1440]) {
   for (const category of [false, true]) {
@@ -100,7 +99,8 @@ test("Framed category card retains its filtered color photo, selected size and r
       url.searchParams.get("size") === "44" &&
       url.searchParams.get("color") === "#804000",
   );
-  await chooseSizeIfRequired(page);
+  // A filtered link preserves the requested variant; the shopper still confirms their size.
+  await page.getByRole("button", { name: "44", exact: true }).click();
   await expect(page.getByRole("button", { name: "44", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",

@@ -377,7 +377,7 @@
     justify-content: center;
   }
   .store-shell .shop-page .catalog-grid:has(> :only-child) {
-    grid-template-columns: minmax(0, 340px);
+    grid-template-columns: minmax(0, 280px);
     justify-content: center;
   }
 }
