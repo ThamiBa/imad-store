@@ -6,12 +6,12 @@ export function orbitPose(angle: number, width: number, cardWidth: number) {
   const depth = Math.min(100, width * 0.12);
   const scale = 0.88 + (0.12 * (cosine + 1)) / 2;
   const projection = 1200 / (1200 - (cosine - 1) * depth);
-  const edge = Math.min(40, width * 0.025 + 10);
+  const edge = Math.min(34, width * 0.025 + 4);
   const edgeRadius =
     (width / 2 - edge - (cardWidth * 0.91 * (1200 / (1200 + depth * 1.5))) / 2) /
     (0.8660254 * (1200 / (1200 + depth * 1.5)));
   // Keep neighbouring frames together instead of spreading them across empty space.
-  const compactRadius = (cardWidth * 0.88) / (0.8660254 * (1200 / (1200 + depth * 1.5)));
+  const compactRadius = (cardWidth * 0.89) / (0.8660254 * (1200 / (1200 + depth * 1.5)));
   const radius = Math.min(edgeRadius, compactRadius);
   // Bound each frame, including the widest point between the resting positions.
   const x =
@@ -21,7 +21,7 @@ export function orbitPose(angle: number, width: number, cardWidth: number) {
       Math.max(0, (width / 2 - edge) / projection - (cardWidth * scale) / 2),
     );
   return {
-    transform: `translateX(-50%) perspective(1200px) translate3d(${x.toFixed(3)}px,${((1 - cosine) * Math.min(42, width * 0.06)).toFixed(3)}px,${((cosine - 1) * depth).toFixed(3)}px) rotateY(${(-sine * 12).toFixed(3)}deg) scale(${scale.toFixed(4)})`,
+    transform: `translateX(-50%) perspective(1200px) translate3d(${x.toFixed(3)}px,${((1 - cosine) * Math.min(34, width * 0.06)).toFixed(3)}px,${((cosine - 1) * depth).toFixed(3)}px) rotateY(${(-sine * 10).toFixed(3)}deg) scale(${scale.toFixed(4)})`,
     zIndex: String(Math.round(20 + cosine * 10)),
   };
 }
