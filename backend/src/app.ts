@@ -17,6 +17,7 @@ import { olivraisonRoutes } from "./routes/olivraison.routes";
 import { uploadRoutes, uploadDirectory } from "./routes/upload.routes";
 import { analyticsRoutes } from "./routes/analytics.routes";
 import { mediaBuyerRoutes } from "./routes/media-buyer.routes";
+import { aiMediaBuyerServiceRoutes } from "./routes/ai-media-buyer-service.routes";
 import { contentRoutes } from "./routes/content.routes";
 import { authRoutes } from "./routes/auth.routes";
 import { teamRoutes } from "./routes/team.routes";
@@ -91,6 +92,7 @@ app.use("/api", (req, res, next) => {
 app.use("/api/content", contentRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/media-buyer", mediaBuyerRoutes);
+app.use("/api/integrations/ai-media-buyer", aiMediaBuyerServiceRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/team", teamRoutes);
 app.use("/api/pos", posRoutes);
