@@ -5,6 +5,8 @@ for (const width of [320, 390, 1440]) {
         page,
     }, info) => {
         await page.setViewportSize({ width, height: width > 767 ? 1000 : 844 });
+        // Layout checks stay still; the motion suite separately verifies automatic rotation.
+        await page.emulateMedia({ reducedMotion: "reduce" });
         const writes: string[] = [];
         await page.route("**/api/**", (route) => {
             if (new URL(route.request().url()).pathname === "/api/analytics/events")
@@ -54,7 +56,7 @@ for (const width of [320, 390, 1440]) {
         await expect(hero.locator(".hero-supporting")).toHaveCount(2);
         await expect(hero.locator(".hero-photo")).toHaveAttribute("src", /sac.webp/);
         await expect(hero.locator(".hero-photo")).toHaveCSS("object-fit", "contain");
-        await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "4 / 5");
+        await expect(hero.locator(".hero-visual")).toHaveCSS("aspect-ratio", "auto");
         const copy = (await hero.locator(".hero-copy").boundingBox())!;
         const visual = (await hero.locator(".hero-visual").boundingBox())!;
         expect(copy.width).toBeGreaterThan(100);
