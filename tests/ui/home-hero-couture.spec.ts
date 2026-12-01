@@ -118,6 +118,15 @@ for (const width of [390, 1440]) {
     await expect(hero.locator(".couture-info h1")).toHaveAttribute("aria-label", "قطعة 4");
     await expect(hero.locator(".couture-price-row strong")).toContainText("180");
     await expect(hero.locator(".couture-discover")).toHaveAttribute("href", "/products/couture-4");
+    const framing = await hero.evaluate((element) => ({
+      hero: element.getBoundingClientRect().toJSON(),
+      image: element
+        .querySelector('.couture-figure[data-slot="0"] img')!
+        .getBoundingClientRect()
+        .toJSON(),
+    }));
+    expect(framing.image.top).toBeGreaterThanOrEqual(framing.hero.top);
+    expect(framing.image.bottom).toBeLessThanOrEqual(framing.hero.bottom + 1);
     const ids = await hero
       .locator(".couture-figure")
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-product-id")));

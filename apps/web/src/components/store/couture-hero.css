@@ -13,6 +13,7 @@
   width: 100%;
 }
 .couture-preview {
+  --couture-height: 650px;
   height: 650px;
 }
 .couture-heading {
@@ -116,6 +117,13 @@
 .couture-figure:not(.has-dedicated-photo) .couture-photo {
   overflow: hidden;
   border-radius: 8px;
+}
+/* Catalogue images are contained rectangles, not full-height cutouts. Keep
+   their bottom inside the visible hero even when the cutout stage is taller. */
+.couture-figure:not(.has-dedicated-photo) {
+  top: 0;
+  bottom: auto;
+  height: min(100%, calc(min(var(--couture-height, 76svh), 950px) * 0.87));
 }
 .couture-select {
   position: absolute;
@@ -340,6 +348,7 @@
 }
 @media (max-width: 700px) {
   .couture-preview {
+    --couture-height: 640px;
     height: 640px;
   }
   .couture-heading {
