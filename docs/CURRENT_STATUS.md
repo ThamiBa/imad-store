@@ -1,3 +1,13 @@
+## Cadrage couture desktop — 1 décembre 2026
+
+Correction demandée après l’aperçu : réduire les bandes latérales inutilisées. À partir de 1024 px et avec au moins trois produits, scène plus haute recadrée dans le hero et silhouettes latérales écartées ; proportions natives, photos, texte, ordre et défilement conservés. Le bas des vêtements peut être hors cadre, les visages restent visibles ; aperçu à valider avant activation réelle. Téléphone/tablette et sélections courtes inchangés. Aucun réglage ou donnée de production modifié.
+
+## Hero Défilé couture — candidat du 1 décembre 2026
+
+Présentation optionnelle du contenu, sans modification automatique du site actif : trois silhouettes indépendantes, informations du produit central, glissement doux automatique6,5s, toucher/clavier, pauses interaction/visibilité/mouvement réduit. Les photos dédiées sont associées aux identifiants de produits, restent indépendantes du catalogue et se gèrent dans Contenu du site ; défaut Collection3D inchangé. Pas de montage généré en production ni de reconstitution des vêtements ou membres manquants. Détourage classique expressément autorisé par le marchand ; trois copies préparées localement, pixels RGB des originaux conservés, fond seul masqué. Les nouvelles photos doivent être préparées puis importées : aucun détourage serveur automatique annoncé.
+
+Champs JSON optionnels heroLayout/heroProductVisuals, permissions/révision/brouillon/publication/restauration existants, validation stricte des images et doublons. Aucun schéma, commande, stock, paiement, produit, intégration ou réglage actif modifié par le code seul. Guide docs/HERO_COUTURE.md ; captures/recette privées dans outputs/hero-couture-integration-20261201. Vérifier la révision exacte avant toute fusion/publication ; l’activation et l’import réels doivent être attestés séparément.
+
 ## Harmonisation de la vitrine — 1 décembre 2026
 
 Correctif de l’outil de développement cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m) : seule cette entrée du verrou change, sans dépendance de production ni schéma modifié.

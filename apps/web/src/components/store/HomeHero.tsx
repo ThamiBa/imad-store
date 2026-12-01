@@ -17,6 +17,7 @@ import { ProductPhoto } from "./ProductPhoto";
 export type HeroSlide = {
   id: string;
   images: string[];
+  presentationImage?: string;
   name: string;
   href: string;
   price?: number;

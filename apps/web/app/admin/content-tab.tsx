@@ -2,6 +2,7 @@
 import { useAdminLocale } from "./admin-locale";
 import "./content-hero.css";
 import { HeroProducts } from "./hero-products";
+import { HeroVisuals } from "./hero-visuals";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -223,9 +224,25 @@ export default function ContentTab() {
                         </div>
                         <fieldset className="hero-selection-settings space-y-3" id="hero-products">
                             <legend>{t("Bandeau d’accueil")}</legend>
+                            <div className="hero-layout-picker" role="group" aria-label={t("Présentation du bandeau")}>
+                                <label><input type="radio" name="hero-layout" checked={content.heroLayout !== "couture"} disabled={busy}
+                                    onChange={() => change("heroLayout", "collection")} />{t("Collection 3D")}</label>
+                                <label><input type="radio" name="hero-layout" checked={content.heroLayout === "couture"} disabled={busy}
+                                    onChange={() => change("heroLayout", "couture")} />{t("Défilé couture")}</label>
+                            </div>
                             <HeroProducts value={content.heroProductIds} manual={heroManual} onModeChange={manual => change("heroProductMode", manual ? "manual" : "auto")} onChange={ids => change("heroProductIds", ids)}
                                 selected={selectedHero.data?.data ?? []} loading={heroIds.length > 0 && selectedHero.isPending}
                                 error={heroIds.length > 0 && selectedHero.isError} onRetry={() => void selectedHero.refetch()} />
+                            {content.heroLayout === "couture" && heroManual && <HeroVisuals ids={heroIds} products={selectedHero.data?.data ?? []}
+                                visuals={content.heroProductVisuals ?? []} busy={busy} onBusyChange={setBusy}
+                                onChange={(id, image) => {
+                                    setContent(old => ({...old, heroProductVisuals: [
+                                        ...(old.heroProductVisuals ?? []).filter(v => v.productId !== id && heroIds.includes(v.productId)),
+                                        ...(image ? [{productId: id, image}] : []),
+                                    ]}));
+                                    setDirty(true);
+                                }} />}
+                            {content.heroLayout === "couture" && !heroManual && <p className="admin-muted">{t("Pour associer une photo détourée à chaque produit, utilisez Choisir les produits.")}</p>}
                             <label className="hero-setting-toggle"><input type="checkbox" checked={content.heroAutoplay ?? true}
                                 onChange={event => change("heroAutoplay", event.target.checked)} />{t("Défilement automatique")}</label>
                             <label className="hero-setting-toggle"><input type="checkbox" checked={content.heroMinimalControls ?? true}

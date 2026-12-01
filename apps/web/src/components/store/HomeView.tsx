@@ -17,6 +17,7 @@ import { availableCatalogSections, publishedCategories } from "@/lib/catalog-nav
 import { HomeCategoryRail } from "./HomeCategoryRail";
 import { CatalogSectionLinks } from "./CatalogSectionLinks";
 import { HomeHero, type HeroSlide } from "./HomeHero";
+import { CoutureHero } from "./CoutureHero";
 import { cleanProductText, sellableVariants } from "@/lib/product-presentation";
 import { isAvailableHeroProduct } from "@/lib/hero-selection";
 function DraftPreviewLink(props: ComponentProps<typeof Link>) {
@@ -65,6 +66,7 @@ export function HomeView({
     const productSlides: HeroSlide[] = selected.map((product) => ({
         id: product.id,
         images: product.images,
+        presentationImage: content.heroProductVisuals?.find(v => v.productId === product.id)?.image,
         name: product.nameAr || product.nameFr,
         href: `/products/${product.slug}`,
         price: product.price,
@@ -215,9 +217,10 @@ export function HomeView({
             </details>
         ),
     };
+    const Hero = content.heroLayout === "couture" ? CoutureHero : HomeHero;
     return (
         <div className="storefront-home">
-            <HomeHero
+            <Hero
                 key={slides.map((slide) => slide.id).join("|")}
                 slides={slides}
                 brand={content.businessName || "IMAD Mode"}
@@ -243,7 +246,7 @@ export function HomeView({
                         </ViewLink>
                     </div>
                 </div>
-            </HomeHero>
+            </Hero>
             {homeSections.map((section) => (
                 <Fragment key={section}>{blocks[section]}</Fragment>
             ))}
