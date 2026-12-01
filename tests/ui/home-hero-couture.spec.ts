@@ -68,6 +68,42 @@ async function prepare(page: Page) {
   };
 }
 for (const width of [390, 1440]) {
+  test(`Couture resumes after pointer selection but keeps an explicit pause at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const fixture = await prepare(page);
+    await page.clock.install();
+    await page.getByRole("button", { name: "Aperçu du brouillon", exact: true }).click();
+    const hero = page.locator(".couture-hero");
+    await hero.scrollIntoViewIfNeeded();
+    await hero.getByRole("button", { name: "تشغيل العرض التلقائي", exact: true }).click();
+    await page.mouse.move(1, 1);
+    await expect(hero).toHaveAttribute("data-rotation-state", "playing");
+    await hero.getByRole("button", { name: "عرض المنتج 2 من 4", exact: true }).click();
+    await expect(hero).toHaveAttribute("data-active", fixture.products[1].id);
+    await expect(hero).toHaveAttribute("data-rotation-state", "paused");
+    await expect(
+      hero.getByRole("button", { name: "إيقاف العرض التلقائي", exact: true }),
+    ).toBeVisible();
+    await page.clock.fastForward(10_100);
+    await expect(hero).toHaveAttribute("data-rotation-state", "playing");
+    await page.clock.fastForward(6_600);
+    await expect(hero).toHaveAttribute("data-active", fixture.products[2].id);
+    // Reveal the deliberately transient control before requesting a persistent pause.
+    await hero.getByRole("button", { name: "عرض المنتج 3 من 4", exact: true }).click();
+    await hero.getByRole("button", { name: "إيقاف العرض التلقائي", exact: true }).click();
+    await page.mouse.move(1, 1);
+    await page.clock.fastForward(20_000);
+    await expect(hero).toHaveAttribute("data-active", fixture.products[2].id);
+    await expect(hero).toHaveAttribute("data-rotation-state", "paused");
+    await hero.getByRole("button", { name: "تشغيل العرض التلقائي", exact: true }).click();
+    await page.mouse.move(1, 1);
+    await expect(hero).toHaveAttribute("data-rotation-state", "playing");
+    await expect(hero.locator(".couture-colors-label")).toHaveText("الألوان المتوفرة");
+    expect(fixture.writes).toEqual([]);
+  });
   test(`Couture shows a newly selected fourth product with its own metadata at ${width}px`, async ({
     page,
   }) => {
@@ -82,6 +118,15 @@ for (const width of [390, 1440]) {
     await expect(hero.locator(".couture-info h1")).toHaveAttribute("aria-label", "قطعة 4");
     await expect(hero.locator(".couture-price-row strong")).toContainText("180");
     await expect(hero.locator(".couture-discover")).toHaveAttribute("href", "/products/couture-4");
+    const framing = await hero.evaluate((element) => ({
+      hero: element.getBoundingClientRect().toJSON(),
+      image: element
+        .querySelector('.couture-figure[data-slot="0"] img')!
+        .getBoundingClientRect()
+        .toJSON(),
+    }));
+    expect(framing.image.top).toBeGreaterThanOrEqual(framing.hero.top);
+    expect(framing.image.bottom).toBeLessThanOrEqual(framing.hero.bottom + 1);
     const ids = await hero
       .locator(".couture-figure")
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-product-id")));

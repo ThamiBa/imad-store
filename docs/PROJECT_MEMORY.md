@@ -1,3 +1,7 @@
+## Lisibilité du hero couture — 1 décembre 2026
+
+Améliorations demandées après audit : panneau champagne compact avec titre sur une ligne dédiée, prix et couleurs disponibles en dessous, bouton doré distinct, grand nom de marque allégé et cadrage desktop moins rapproché. Les silhouettes originales, l’ordre, les prix et la rotation automatique 6,5 s restent conservés. Indication de glissement mobile, cibles de sélection 44 px et pause discrète accessible après interaction et au clavier ; mouvement réduit conservé. Aucun backend, schéma, dépendance, réglage de contenu ou donnée commerciale modifié. Tests et preuves privées dans outputs/hero-design-audit-20261201. Ne pas annoncer la publication avant le contrôle du candidat et de la révision exacte.
+
 ## Cadrage couture desktop — 1 décembre 2026
 
 Correction demandée après l’aperçu : réduire les bandes latérales inutilisées. À partir de 1024 px et avec au moins trois produits, scène plus haute recadrée dans le hero et silhouettes latérales écartées ; proportions natives, photos, texte, ordre et défilement conservés. Le bas des vêtements peut être hors cadre, les visages restent visibles ; aperçu à valider avant activation réelle. Téléphone/tablette et sélections courtes inchangés. Aucun réglage ou donnée de production modifié.

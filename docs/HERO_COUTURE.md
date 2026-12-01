@@ -12,7 +12,7 @@ Dans **Contenu du site → Bandeau d’accueil** :
 4. Enregistrer le brouillon puis ouvrir son aperçu privé. Les photos du catalogue sont conservées ; sans visuel dédié ou si son chargement échoue, la photo originale sert de repli.
 5. Vérifier les cadrages et publier volontairement. Les visiteurs ne voient pas les changements du brouillon.
 
-Le nom, les prix, les promotions, les couleurs disponibles et le lien viennent du produit actuel. Une photo ne remplace pas les variantes. Un produit indisponible ou archivé est ignoré selon les règles existantes, sans remplacer une sélection manuelle. En sélection automatique, les produits suivent les règles existantes ; pour préparer leurs silhouettes individuellement, utiliser la sélection manuelle.
+Le nom, les prix, les promotions, les couleurs disponibles et le lien viennent du produit actuel. Le panneau champagne compact regroupe le titre, le prix et le bouton doré. Le libellé visible « Couleurs disponibles » précise que les pastilles sont des indicateurs, sans sélection de variante dans le hero. Une photo ne remplace pas les variantes. Un produit indisponible ou archivé est ignoré selon les règles existantes, sans remplacer une sélection manuelle. En sélection automatique, les produits suivent les règles existantes ; pour préparer leurs silhouettes individuellement, utiliser la sélection manuelle.
 
 ## Comportement
 
@@ -21,8 +21,8 @@ Le nom, les prix, les promotions, les couleurs disponibles et le lien viennent d
 - Glissement tactile, sélection latérale et navigation au clavier.
 - Arrêt pendant le toucher, le focus sur les contrôles ou le survol des informations. Après une sélection, une temporisation de lecture précède la reprise automatique.
 - Arrêt hors écran, dans un onglet masqué ou avec la préférence système de mouvement réduit.
-- Les commandes de lecture restent accessibles au clavier même lorsqu’elles sont masquées visuellement.
-- À partir de 1024 px, une sélection d’au moins trois produits utilise un cadrage éditorial plus proche et des positions latérales élargies. Le bas des silhouettes est recadré dans la scène, sans étirer les vêtements ; les trois visages et les informations centrales restent visibles. Les cadrages téléphone/tablette et les sélections d’un ou deux produits restent inchangés.
+- Les commandes de lecture restent accessibles au clavier même lorsqu’elles sont masquées visuellement. En mode discret, le bouton pause/lecture apparaît aussi après une interaction, puis reste visible si la lecture est mise en pause. Les indicateurs de sélection disposent de cibles de 44 px ; une indication de glissement est visible sur téléphone.
+- À partir de 1024 px, une sélection d’au moins trois produits utilise un cadrage éditorial plus proche et des positions latérales élargies. Le cadrage laisse davantage voir les tenues sans étirer les vêtements ; les trois visages et les informations centrales restent visibles. La photo entière reste disponible dans la fiche produit. Les photos de catalogue sans détourage utilisent une hauteur bornée au hero visible : elles ne suivent pas l’agrandissement réservé aux silhouettes et restent visibles lors d’un remplacement depuis le dashboard. Les cadrages téléphone/tablette et les sélections d’un ou deux produits restent inchangés.
 - Le hero tient compte de l’en-tête et de la navigation mobile. Les variantes de photos très larges ou très courtes doivent être vérifiées dans l’aperçu.
 
 ## Données et sécurité
