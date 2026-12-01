@@ -10,6 +10,14 @@ Pour retirer un visuel dédié, désactiver d’abord le traitement automatique 
 
 Les contours dépendent de la photo : vêtement clair sur fond clair, transparence, franges et plusieurs personnes peuvent nécessiter une correction ou un import manuel. Le résultat ne reconstruit aucune partie absente de l’original.
 
+### Nettoyage et niveau des mannequins
+
+La version alpha-2 élimine les composantes sans contour fiable (notamment les traces transparentes de logos). Le sujet principal est repéré par ses pixels suffisamment opaques ; ses contours souples et les petites pièces proches, par exemple des chaussures détachées, restent conservés. Une marge de huit pixels autour des contours fiables sert au recadrage, afin qu’un résidu presque invisible ne rajoute pas une bande vide au-dessus de la tête. Plusieurs sujets importants et éloignés, un masque trop bruité ou sans sujet fiable provoquent un refus avec invitation à vérifier la photo. Aucun visage, vêtement ou pixel RGB visible n’est régénéré.
+
+Le cache inclut la version du nettoyage : les demandes suivantes ne réutilisent pas une ancienne copie défectueuse. Les photos déjà dédiées restent inchangées jusqu’à une nouvelle demande « Refaire le détourage », suivie d’un enregistrement et d’une publication explicite. Le hero aligne les copies recadrées sur une même base avec un écart de profondeur réduit. Son contenu ne défile plus verticalement lors du focus clavier d’une commande masquée.
+
+Ce traitement harmonise le cadre visible d’une silhouette, sans reconnaître la position anatomique des yeux ni garantir toute photo possible. L’aperçu reste nécessaire pour les poses assises, les corps coupés, les accessoires isolés ou les matières transparentes.
+
 ## Installation optionnelle sur Linux
 
 Le serveur doit disposer de Python 3.12 ou 3.13 avec venv, et de ressources CPU/RAM suffisantes pour un traitement isolé (prévoir au moins 8 Gio de mémoire disponible avant un traitement Linux). Installer les paquets depuis la distribution, puis lancer en tant qu’administrateur système :

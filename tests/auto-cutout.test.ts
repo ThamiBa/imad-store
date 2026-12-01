@@ -12,6 +12,7 @@ import {
   uploadImageName,
   runCutoutMask,
 } from "../backend/src/lib/image-cutout";
+import { cleanCutoutAlpha } from "../backend/src/lib/cutout-framing";
 
 const sha = (value: Buffer) => createHash("sha256").update(value).digest("hex");
 async function fixture() {
@@ -243,5 +244,96 @@ test("Dedicated worker IPC never launches the web process Python and handles bus
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Faint logo, opaque detached logo and soft bridges cannot lower the visible subject", async () => {
+  const width = 160,
+    height = 320;
+  const pixels = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    pixels[i * 4] = i % 251;
+    pixels[i * 4 + 1] = (i * 7) % 251;
+    pixels[i * 4 + 2] = (i * 13) % 251;
+    pixels[i * 4 + 3] = 255;
+  }
+  const original = await sharp(pixels, { raw: { width, height, channels: 4 } })
+    .png()
+    .toBuffer();
+  const subject = Buffer.alloc(width * height);
+  for (let y = 90; y < 295; y++)
+    for (let x = 50; x < 110; x++) subject[y * width + x] = x === 50 ? 128 : 255;
+  const run = async (mask: Buffer) =>
+    applyCutoutMask(
+      original,
+      await sharp(mask, { raw: { width, height, channels: 1 } })
+        .png()
+        .toBuffer(),
+    );
+  const expected = await run(subject);
+  for (const opacity of [5, 54, 255]) {
+    const dirty = Buffer.from(subject);
+    for (let y = 8; y < 30; y++) for (let x = 66; x < 94; x++) dirty[y * width + x] = opacity;
+    const actual = await run(dirty);
+    assert.deepEqual(actual, expected, `detached logo opacity ${opacity}`);
+  }
+  const bridge = Buffer.from(subject);
+  for (let y = 10; y < 90; y++) bridge[y * width + 80] = 54;
+  const result = await sharp(await run(bridge))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.equal(result.info.height, 221, "weak connected pixels do not add headroom");
+  assert.equal(result.info.width, 76);
+});
+
+test("Detached shoes and soft subject edges survive; distant comparable subjects require review", () => {
+  const width = 160,
+    height = 320,
+    pixels = Buffer.alloc(width * height * 4);
+  const rectangle = (left: number, top: number, right: number, bottom: number, alpha: number) => {
+    for (let y = top; y < bottom; y++)
+      for (let x = left; x < right; x++) pixels[(y * width + x) * 4 + 3] = alpha;
+  };
+  rectangle(50, 40, 110, 270, 255);
+  rectangle(55, 275, 75, 285, 255);
+  rectangle(49, 40, 50, 270, 128);
+  rectangle(48, 40, 49, 270, 6);
+  const bounds = cleanCutoutAlpha(pixels, width, height);
+  assert.equal(bounds.top, 32);
+  assert.equal(bounds.top + bounds.height, 292 + 1);
+  assert.equal(pixels[(280 * width + 60) * 4 + 3], 255, "detached shoe kept");
+  assert.equal(pixels[(100 * width + 48) * 4 + 3], 6, "soft fringe kept");
+  rectangle(0, 0, 40, 100, 255);
+  assert.throws(() => cleanCutoutAlpha(pixels, width, height), /Ambiguous/);
+});
+
+test("Changing cleanup version never serves an obsolete cached cutout", async () => {
+  const f = await fixture();
+  try {
+    await mkdir(f.cache);
+    const legacyKey = sha(
+      Buffer.from(
+        `birefnet-lite-alpha-1:5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333:${f.source}`,
+      ),
+    );
+    await writeFile(
+      path.join(f.cache, legacyKey + ".json"),
+      JSON.stringify({ url: "/uploads/" + f.source }),
+    );
+    let calls = 0;
+    const service = createCutoutService({
+      uploadDirectory: f.uploads,
+      runtime: async () => f.runtime,
+      runMask: async (_runtime, _input, output) => {
+        calls++;
+        await writeFile(output, f.mask);
+      },
+    });
+    const job = await service.start(f.source);
+    assert.notEqual(job.jobId, legacyKey);
+    assert.equal((await complete(service, job.jobId, f.source)).state, "ready");
+    assert.equal(calls, 1);
+  } finally {
+    await f.dispose();
   }
 });
