@@ -29,6 +29,7 @@ def main():
         import onnxruntime as ort
         from PIL import Image
 
+        ort.disable_telemetry_events()
         Image.MAX_IMAGE_PIXELS = 20_000_000
         with Image.open(source) as image:
             size = image.size

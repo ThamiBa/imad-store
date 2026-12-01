@@ -37,7 +37,7 @@ Adapter les chemins et l’utilisateur à l’installation. L’installateur ref
 
 Modèle : [BiRefNet](https://github.com/ZhengPeng7/BiRefNet), variante Lite ONNX distribuée dans les [releases rembg](https://github.com/danielgatis/rembg/releases/tag/v0.0.0), fichier `BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx`.
 
-SHA-256 attendu : `5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333`. Dépendances CPU verrouillées dans `scripts/cutout-requirements.txt`. Prétraitement ImageNet et normalisation du masque alignés sur les [sessions BiRefNet rembg](https://github.com/danielgatis/rembg/tree/main/rembg/sessions). Notices MIT dans `THIRD_PARTY_NOTICES.md` ; les bibliothèques Python installées conservent leurs licences et notices propres.
+SHA-256 attendu : `5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333`. Dépendances CPU verrouillées dans `scripts/cutout-requirements.txt`. NumPy 2.2.6 conserve la compatibilité avec les processeurs x86 anciens du VPS ; la télémétrie ONNX est désactivée avant toute inférence. Prétraitement ImageNet et normalisation du masque alignés sur les [sessions BiRefNet rembg](https://github.com/danielgatis/rembg/tree/main/rembg/sessions). Notices MIT dans `THIRD_PARTY_NOTICES.md` ; les bibliothèques Python installées conservent leurs licences et notices propres.
 
 ## Vérifications
 
