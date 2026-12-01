@@ -128,6 +128,7 @@ export function CoutureHero({
       data-active={active.id}
       data-count={count}
       data-rotation-state={playing ? "playing" : "paused"}
+      data-interacting={hold || paused || focused ? "true" : undefined}
       style={height ? ({ "--couture-height": `${height}px` } as CSSProperties) : undefined}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(e) => {
@@ -264,6 +265,9 @@ export function CoutureHero({
             </div>
             {!!active.colors?.length && (
               <div className="couture-colors" role="group" aria-label="الألوان المتوفرة">
+                <span className="couture-colors-label" aria-hidden="true">
+                  الألوان المتوفرة
+                </span>
                 {active.colors.slice(0, 4).map((color) => (
                   <span
                     key={color.value}
@@ -311,19 +315,24 @@ export function CoutureHero({
       </div>
       <div className="couture-footer">
         {count > 1 && (
-          <div className="couture-dots" aria-label="اختيار المنتج">
-            {slides.map((slide, number) => (
-              <button
-                type="button"
-                key={slide.id}
-                aria-label={`عرض المنتج ${number + 1} من ${count}`}
-                aria-pressed={number === activeIndex}
-                onClick={() => select(number)}
-              >
-                <span />
-              </button>
-            ))}
-          </div>
+          <>
+            <span className="couture-swipe-hint" aria-hidden="true">
+              اسحبوا للاكتشاف
+            </span>
+            <div className="couture-dots" aria-label="اختيار المنتج">
+              {slides.map((slide, number) => (
+                <button
+                  type="button"
+                  key={slide.id}
+                  aria-label={`عرض المنتج ${number + 1} من ${count}`}
+                  aria-pressed={number === activeIndex}
+                  onClick={() => select(number)}
+                >
+                  <span />
+                </button>
+              ))}
+            </div>
+          </>
         )}
         {collectionHref.startsWith("#") ? (
           <a className="couture-collection" href={collectionHref}>
