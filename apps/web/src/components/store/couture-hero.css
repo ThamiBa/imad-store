@@ -446,6 +446,20 @@
   transform: translateX(-50%);
   object-fit: contain;
 }
+/* A closer editorial crop fills wide screens without stretching silhouettes.
+   Keep the compact, full-height arrangement on phones and tablets. */
+@media (min-width: 1024px) {
+  .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-stage {
+    bottom: auto;
+    height: max(85%, 78vw);
+  }
+  .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-figure[data-slot="-1"] {
+    transform: translateX(-132%) scale(0.94);
+  }
+  .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-figure[data-slot="1"] {
+    transform: translateX(32%) scale(0.94);
+  }
+}
 @media (max-width: 700px) {
   .couture-stage {
     top: 18%;

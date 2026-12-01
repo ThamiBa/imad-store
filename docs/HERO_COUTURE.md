@@ -22,6 +22,7 @@ Le nom, les prix, les promotions, les couleurs disponibles et le lien viennent d
 - Arrêt pendant le toucher, le focus sur les contrôles ou le survol des informations. Après une sélection, une temporisation de lecture précède la reprise automatique.
 - Arrêt hors écran, dans un onglet masqué ou avec la préférence système de mouvement réduit.
 - Les commandes de lecture restent accessibles au clavier même lorsqu’elles sont masquées visuellement.
+- À partir de 1024 px, une sélection d’au moins trois produits utilise un cadrage éditorial plus proche et des positions latérales élargies. Le bas des silhouettes est recadré dans la scène, sans étirer les vêtements ; les trois visages et les informations centrales restent visibles. Les cadrages téléphone/tablette et les sélections d’un ou deux produits restent inchangés.
 - Le hero tient compte de l’en-tête et de la navigation mobile. Les variantes de photos très larges ou très courtes doivent être vérifiées dans l’aperçu.
 
 ## Données et sécurité
