@@ -4,6 +4,7 @@ import { access, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "
 import { constants } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { createConnection } from "node:net";
 import sharp from "sharp";
 import { AppError } from "../middleware/error.middleware";
 
@@ -12,7 +13,12 @@ export const CUTOUT_MODEL_SHA256 =
 const revision = "birefnet-lite-alpha-1";
 const digest = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const execute = promisify(execFile);
-export type CutoutRuntime = { python: string; model: string; cacheDirectory: string };
+export type CutoutRuntime = {
+  python: string;
+  model: string;
+  cacheDirectory: string;
+  workerSocket?: string;
+};
 export type CutoutState = {
   jobId: string;
   state: "processing" | "ready" | "failed";
@@ -51,14 +57,76 @@ export async function readCutoutRuntime(): Promise<CutoutRuntime | null> {
       return null;
     if (!(await lstat(value.model)).isFile()) return null;
     await access(value.python, constants.X_OK);
-    return { python: value.python, model: value.model, cacheDirectory: value.cacheDirectory };
+    if (value.workerSocket !== undefined) {
+      if (
+        typeof value.workerSocket !== "string" ||
+        !path.isAbsolute(value.workerSocket) ||
+        path.dirname(value.workerSocket) !== value.cacheDirectory ||
+        !(await lstat(value.workerSocket)).isSocket()
+      )
+        return null;
+    } else if (process.platform === "linux" && process.env.NODE_ENV === "production") {
+      // A model must never inherit the web service's memory cgroup in production.
+      return null;
+    }
+    return {
+      python: value.python,
+      model: value.model,
+      cacheDirectory: value.cacheDirectory,
+      ...(value.workerSocket ? { workerSocket: value.workerSocket } : {}),
+    };
   } catch {
     return null;
   }
 }
 
+/** Private Unix IPC: no network endpoint, credentials or executable supplied by the caller. */
+export async function requestCutoutWorker(
+  socketPath: string,
+  input: string,
+  mask: string,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const socket = createConnection(socketPath);
+    let response = "",
+      settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      socket.destroy();
+      if (error) reject(error);
+      else resolve();
+    };
+    const deadline = setTimeout(() => finish(new Error("Cutout worker timeout")), 185_000);
+    socket.once("connect", () => socket.write(JSON.stringify({ input, mask }) + "\n"));
+    socket.on("error", (error) => finish(error));
+    socket.on("end", () => {
+      if (!settled) finish(new Error("Incomplete cutout response"));
+    });
+    socket.on("data", (bytes) => {
+      response += bytes.toString("utf8");
+      if (Buffer.byteLength(response) > 256) return finish(new Error("Invalid cutout response"));
+      if (!response.includes("\n")) return;
+      try {
+        const result = JSON.parse(response.trim());
+        if (result.version !== 1 || ![0, 1, 75, 76].includes(result.code))
+          throw new Error("Invalid cutout response");
+        if (result.code === 0) finish();
+        else
+          finish(Object.assign(new Error("Cutout worker rejected request"), { code: result.code }));
+      } catch {
+        finish(new Error("Invalid cutout response"));
+      }
+    });
+  });
+}
+
 export async function runCutoutMask(runtime: CutoutRuntime, input: string, mask: string) {
   try {
+    if (runtime.workerSocket) return await requestCutoutWorker(runtime.workerSocket, input, mask);
+    if (process.platform === "linux" && process.env.NODE_ENV === "production")
+      throw new Error("Dedicated cutout worker required");
     await execute(
       "/usr/bin/nice",
       [

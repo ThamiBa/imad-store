@@ -1,0 +1,31 @@
+[Unit]
+Description=IMAD private product image mask worker
+After=local-fs.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=imadmode
+Group=imadmode
+ExecStart=/opt/imadmode-cutout/v1/venv/bin/python3 /opt/imadmode-cutout/v1/cutout-worker.py --config /etc/imadmode/cutout.json
+Restart=on-failure
+RestartSec=3
+UMask=0077
+Nice=10
+CPUQuota=200%
+MemoryHigh=7G
+MemoryMax=8G
+TasksMax=128
+OOMPolicy=stop
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/imadmode/shared/cache/cutout
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
