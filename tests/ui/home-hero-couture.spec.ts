@@ -68,6 +68,50 @@ async function prepare(page: Page) {
   };
 }
 for (const width of [390, 1440]) {
+  test(`Clean silhouettes share a stable baseline and keyboard focus never scrolls inside the hero at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const fixture = await prepare(page);
+    fixture.content.heroProductVisuals = fixture.products.map((p) => ({
+      productId: p.id,
+      image: "/images/couture/studio.jpg",
+    }));
+    await page.reload();
+    await page.getByRole("button", { name: "Aperçu du brouillon", exact: true }).click();
+    const hero = page.locator(".couture-hero");
+    for (let position = 1; position <= 4; position++) {
+      await hero
+        .getByRole("button", { name: `عرض المنتج ${position} من 4`, exact: true })
+        .press("Enter");
+      const layout = await hero.evaluate((element) => {
+        const central = element
+          .querySelector('.couture-figure[data-slot="0"]')!
+          .getBoundingClientRect();
+        const sides = [
+          ...element.querySelectorAll(
+            '.couture-figure[data-slot="-1"], .couture-figure[data-slot="1"]',
+          ),
+        ].map((e) => e.getBoundingClientRect());
+        return {
+          internalScroll: element.scrollTop,
+          heroTop: element.getBoundingClientRect().top,
+          headingTop: element.querySelector(".couture-heading")!.getBoundingClientRect().top,
+          central: { top: central.top, bottom: central.bottom, height: central.height },
+          sides: sides.map((r) => ({ top: r.top, bottom: r.bottom })),
+        };
+      });
+      expect(layout.internalScroll).toBe(0);
+      expect(layout.headingTop).toBeGreaterThanOrEqual(layout.heroTop);
+      for (const side of layout.sides) {
+        expect(Math.abs(side.bottom - layout.central.bottom)).toBeLessThan(1);
+        expect(Math.abs(side.top - layout.central.top)).toBeLessThan(layout.central.height * 0.055);
+      }
+    }
+    expect(fixture.writes).toEqual([]);
+    expect(JSON.stringify(fixture.products.map((p) => p.images))).toBe(fixture.originals);
+  });
   test(`Automatic cutouts prepare only missing visuals in the draft at ${width}px`, async ({
     page,
   }) => {

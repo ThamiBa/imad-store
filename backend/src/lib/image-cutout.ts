@@ -7,10 +7,11 @@ import { promisify } from "node:util";
 import { createConnection } from "node:net";
 import sharp from "sharp";
 import { AppError } from "../middleware/error.middleware";
+import { cleanCutoutAlpha } from "./cutout-framing";
 
 export const CUTOUT_MODEL_SHA256 =
   "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333";
-const revision = "birefnet-lite-alpha-1";
+const revision = "birefnet-lite-alpha-2";
 const digest = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const execute = promisify(execFile);
 export type CutoutRuntime = {
@@ -187,36 +188,29 @@ export async function applyCutoutMask(input: Buffer, mask: Buffer): Promise<Buff
   if (alpha.info.width !== width || alpha.info.height !== height || alpha.info.channels !== 1)
     throw new AppError("Le détourage n’a pas produit un masque valide.", 422);
   let foreground = 0,
-    background = 0,
-    left = width,
-    top = height,
-    right = -1,
-    bottom = -1;
+    background = 0;
   for (let i = 0; i < width * height; i++) {
     const value = Math.round((original.data[i * 4 + 3] * alpha.data[i]) / 255);
     original.data[i * 4 + 3] = value;
     if (value > 128) foreground++;
     if (value < 16) background++;
-    if (value > 4) {
-      const x = i % width,
-        y = Math.floor(i / width);
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-    }
   }
-  if (foreground < width * height * 0.015 || background < width * height * 0.02 || right < left)
+  if (foreground < width * height * 0.015 || background < width * height * 0.02)
     throw new AppError(
       "Les contours ne sont pas assez fiables. Utilisez une autre photo ou un détourage manuel.",
       422,
     );
-  left = Math.max(0, left - 8);
-  top = Math.max(0, top - 8);
-  right = Math.min(width - 1, right + 8);
-  bottom = Math.min(height - 1, bottom + 8);
+  let bounds;
+  try {
+    bounds = cleanCutoutAlpha(original.data, width, height);
+  } catch {
+    throw new AppError(
+      "Les contours ne sont pas assez fiables. Utilisez une autre photo ou un détourage manuel.",
+      422,
+    );
+  }
   return sharp(original.data, { raw: { width, height, channels: 4 } })
-    .extract({ left, top, width: right - left + 1, height: bottom - top + 1 })
+    .extract(bounds)
     .webp({ lossless: true, effort: 4 })
     .toBuffer();
 }

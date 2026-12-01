@@ -6,7 +6,7 @@
   height: var(--couture-height, 76svh);
   min-height: 340px;
   max-height: 950px;
-  overflow: hidden;
+  overflow: clip;
   background: #ead8b5 url("/images/couture/studio.jpg") center/cover no-repeat;
   color: var(--couture-ink);
   margin: 0;
@@ -90,13 +90,13 @@
   pointer-events: auto;
 }
 .couture-figure[data-slot="-1"] {
-  transform: translateX(-116%) scale(0.86);
+  transform: translateX(-116%) scale(0.95);
   opacity: 1;
   z-index: 2;
   pointer-events: auto;
 }
 .couture-figure[data-slot="1"] {
-  transform: translateX(16%) scale(0.86);
+  transform: translateX(16%) scale(0.95);
   opacity: 1;
   z-index: 1;
   pointer-events: auto;
@@ -378,10 +378,10 @@
     width: 48%;
   }
   .couture-figure[data-slot="-1"] {
-    transform: translateX(-112%) scale(0.86);
+    transform: translateX(-112%) scale(0.95);
   }
   .couture-figure[data-slot="1"] {
-    transform: translateX(12%) scale(0.86);
+    transform: translateX(12%) scale(0.95);
   }
   .couture-info {
     width: 294px;
@@ -435,7 +435,7 @@
     width: 60%;
   }
   .couture-hero[data-count="2"] .couture-figure[data-slot="-1"] {
-    transform: translateX(-115%) scale(0.85);
+    transform: translateX(-115%) scale(0.95);
   }
 }
 @media (max-height: 700px) {
@@ -484,10 +484,10 @@
     top: 13%;
   }
   .couture-figure[data-slot="-1"] {
-    transform: translateX(-96%) scale(0.89);
+    transform: translateX(-96%) scale(0.97);
   }
   .couture-figure[data-slot="1"] {
-    transform: translateX(-4%) scale(0.89);
+    transform: translateX(-4%) scale(0.97);
   }
 }
 .couture-figure.has-dedicated-photo .couture-product-image {
@@ -507,10 +507,10 @@
     height: max(85%, 68vw);
   }
   .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-figure[data-slot="-1"] {
-    transform: translateX(-136%) scale(0.94);
+    transform: translateX(-136%) scale(0.98);
   }
   .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-figure[data-slot="1"] {
-    transform: translateX(36%) scale(0.94);
+    transform: translateX(36%) scale(0.98);
   }
 }
 @media (max-width: 700px) {
@@ -519,10 +519,10 @@
     bottom: 0;
   }
   .couture-figure[data-slot="-1"] {
-    transform: translateX(-100%) scale(0.86);
+    transform: translateX(-100%) scale(0.95);
   }
   .couture-figure[data-slot="1"] {
-    transform: translateX(0%) scale(0.86);
+    transform: translateX(0%) scale(0.95);
   }
 }
 .couture-controls button {
