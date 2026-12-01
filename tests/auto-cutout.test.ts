@@ -5,10 +5,12 @@ import { mkdtemp, mkdir, readFile, writeFile, rm, symlink, readdir } from "node:
 import path from "node:path";
 import os from "node:os";
 import sharp from "sharp";
+import { createServer } from "node:net";
 import {
   applyCutoutMask,
   createCutoutService,
   uploadImageName,
+  runCutoutMask,
 } from "../backend/src/lib/image-cutout";
 
 const sha = (value: Buffer) => createHash("sha256").update(value).digest("hex");
@@ -185,5 +187,61 @@ test("Unavailable configuration, missing results, corrupt originals and symbolic
     assert.equal(sha(await readFile(path.join(f.uploads, f.source))), sha(f.original));
   } finally {
     await f.dispose();
+  }
+});
+
+test("Dedicated worker IPC never launches the web process Python and handles busy or invalid responses", async () => {
+  const root = await mkdtemp("/tmp/imad-ipc-");
+  const endpoint = path.join(root, "worker.sock");
+  let reply = JSON.stringify({ version: 1, code: 0 }) + "\n";
+  const requests: unknown[] = [];
+  const server = createServer((socket) => {
+    let body = "";
+    socket.on("data", (chunk) => {
+      body += chunk.toString();
+      if (!body.endsWith("\n")) return;
+      requests.push(JSON.parse(body));
+      socket.end(reply);
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(endpoint, resolve));
+  const runtime = {
+    python: "/nonexistent-python-must-not-run",
+    model: "/unused-model",
+    cacheDirectory: root,
+    workerSocket: endpoint,
+  };
+  try {
+    await runCutoutMask(runtime, "/private/job-123456/input.png", "/private/job-123456/mask.png");
+    assert.deepEqual(requests[0], {
+      input: "/private/job-123456/input.png",
+      mask: "/private/job-123456/mask.png",
+    });
+    for (const [code, status] of [
+      [75, 429],
+      [76, 503],
+      [1, 422],
+    ]) {
+      reply = JSON.stringify({ version: 1, code }) + "\n";
+      await assert.rejects(
+        runCutoutMask(runtime, "/input", "/mask"),
+        (error: any) => error.status === status,
+      );
+    }
+    for (const invalid of [
+      "{}\n",
+      '{"version":1,"code":"0"}\n',
+      "x".repeat(300) + "\n",
+      '{"version":1,"code":0}',
+    ]) {
+      reply = invalid;
+      await assert.rejects(
+        runCutoutMask(runtime, "/input", "/mask"),
+        (error: any) => error.status === 422,
+      );
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(root, { recursive: true, force: true });
   }
 });

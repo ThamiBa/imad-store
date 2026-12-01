@@ -1,3 +1,7 @@
+## Détourage sous service protégé — correctif du 1 décembre 2026
+
+Le test d’une photo sans cache dans le dashboard réel révèle le cache hors ReadWritePaths et la limite mémoire de 2 Gio du service web. Les recettes précédentes hors unité et les photos déjà en cache ne prouvaient pas ce parcours. Correctif candidat : calcul dans un service dédié sous le même utilisateur, socket Unix 0600 dans un cache privé déjà autorisé au service web, plafond séparé de 8 Gio/2 CPU. Production Linux sans socket : détourage indisponible, aucun calcul direct dans le processus web. Photos publiées, données commerciales et autres champs du contenu conservés. Guide docs/AUTO_CUTOUT.md ; preuves privées outputs/auto-cutout-20261201/real-test.
+
 ## Détourage local du hero — 1 décembre 2026
 
 Candidat : option heroAutoCutout dans le contenu, copies alpha seules de la première photo locale des produits sélectionnés, visuels existants conservés. Moteur CPU BiRefNet Lite optionnel avec modèle vérifié, verrou, cache, limites et permissions content.manage ; pas de nouvelle migration ni changement de données commerciales. Résultats en brouillon avec publication explicite ; import manuel maintenu. Guide docs/AUTO_CUTOUT.md. Recette et publication privées : outputs/auto-cutout-20261201. La présence du code ne prouve pas l’installation du moteur ni une validation de tous les contours.

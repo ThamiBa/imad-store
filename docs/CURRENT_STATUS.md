@@ -1,3 +1,7 @@
+## Détourage sous service protégé — correctif du 1 décembre 2026
+
+Le test d’une photo sans cache dans le dashboard réel révèle le cache hors ReadWritePaths et la limite mémoire de 2 Gio du service web. Les recettes précédentes hors unité et les photos déjà en cache ne prouvaient pas ce parcours. Correctif candidat : calcul dans un service dédié sous le même utilisateur, socket Unix 0600 dans un cache privé déjà autorisé au service web, plafond séparé de 8 Gio/2 CPU. Production Linux sans socket : détourage indisponible, aucun calcul direct dans le processus web. Photos publiées, données commerciales et autres champs du contenu conservés. Guide docs/AUTO_CUTOUT.md ; preuves privées outputs/auto-cutout-20261201/real-test.
+
 ## Détourage automatique — candidat du 1 décembre 2026
 
 Option du bandeau couture : les produits choisis sans silhouette dédiée reçoivent une copie transparente locale dans le brouillon, jamais une publication implicite. Photos du catalogue et visuels déjà dédiés conservés. Installation CPU optionnelle et contrôlée, traitement exclusif, cache persistant et limites ; aucune migration ni écriture sur les données commerciales. Guide docs/AUTO_CUTOUT.md. Tests locaux des routes/masques réussis ; vérifications GitHub et recette du moteur serveur à confirmer avant publication.
