@@ -89,6 +89,8 @@ export async function runCutoutMask(runtime: CutoutRuntime, input: string, mask:
         "Une autre photo est en cours de détourage. Réessayez dans un instant.",
         429,
       );
+    if ((error as { code?: number }).code === 76)
+      throw new AppError("Le serveur est occupé. Réessayez le détourage dans un instant.", 503);
     throw new AppError(
       "Le détourage n’a pas abouti. Réessayez ou importez une photo détourée.",
       422,

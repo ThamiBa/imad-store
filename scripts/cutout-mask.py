@@ -18,6 +18,13 @@ def main():
     if len(sys.argv) != 5:
         raise ValueError("Expected model, input, mask, and lock paths")
     model, source, target, lock = map(Path, sys.argv[1:])
+    if sys.platform.startswith("linux"):
+        available = next(
+            (int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines()
+             if line.startswith("MemAvailable:")), 0
+        )
+        if available < 8 * 1024 * 1024:
+            return 76
     if hashlib.sha256(model.read_bytes()).hexdigest() != MODEL_SHA256:
         raise ValueError("Model checksum mismatch")
     with lock.open("a") as lease:
@@ -42,6 +49,8 @@ def main():
         )
         tensor = pixels.transpose(2, 0, 1)[None, ...]
         options = ort.SessionOptions()
+        options.enable_cpu_mem_arena = False
+        options.enable_mem_pattern = False
         options.intra_op_num_threads = 2
         options.inter_op_num_threads = 1
         options.log_severity_level = 3

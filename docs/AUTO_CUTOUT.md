@@ -12,7 +12,7 @@ Les contours dépendent de la photo : vêtement clair sur fond clair, transparen
 
 ## Installation optionnelle sur Linux
 
-Le serveur doit disposer de Python 3.12 ou ultérieur avec venv, et de ressources CPU/RAM suffisantes pour un traitement isolé (prévoir environ 2 Go libres, davantage au démarrage). Installer les paquets depuis la distribution, puis lancer en tant qu’administrateur système :
+Le serveur doit disposer de Python 3.12 ou ultérieur avec venv, et de ressources CPU/RAM suffisantes pour un traitement isolé (prévoir au moins 8 Gio de mémoire disponible avant un traitement Linux). Installer les paquets depuis la distribution, puis lancer en tant qu’administrateur système :
 
 ```sh
 python3 scripts/install-cutout-runtime.py \
@@ -26,7 +26,7 @@ Adapter les chemins et l’utilisateur à l’installation. L’installateur ref
 
 ## Traitement et protections
 
-- Calcul CPU local, deux threads, priorité réduite ; un seul traitement à la fois, verrou interprocessus, délai maximal 180 secondes. Les réponses HTTP sont courtes et le navigateur consulte l’avancement.
+- Calcul CPU local, deux threads, priorité réduite ; un seul traitement à la fois, verrou interprocessus, délai maximal 180 secondes. Sur Linux, une mémoire disponible inférieure à 8 Gio suspend la demande avec un message invitant à réessayer ; aucun traitement supplémentaire n’est lancé. La réserve mémoire ONNX est désactivée. Les réponses HTTP sont courtes et le navigateur consulte l’avancement.
 - Permissions `content.manage` et session administrateur existantes ; 30 lancements par tranche de 10 minutes par client, validation stricte du produit enregistré.
 - Première photo du produit uniquement, fichier local adressé par SHA-256 ; aucune URL cliente téléchargée. Source régulière de 6 Mo maximum, 1600 pixels maximum après import.
 - Le moteur ne produit qu’un masque alpha. Les pixels RGB visibles ne sont pas repeints ; sortie WebP sans perte recadrée autour de la silhouette. Les masques uniformes ou insuffisants sont rejetés.
@@ -41,4 +41,4 @@ SHA-256 attendu : `5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03
 
 ## Vérifications
 
-`tests/auto-cutout.test.ts` : transparence, pixels visibles conservés, cache, dédoublonnage, traitement exclusif et refus de sources invalides. `tests/auto-cutout-routes.test.ts` : permissions, validation et brouillon privé, commandes et stock inchangés. `tests/ui/home-hero-couture.spec.ts` : préparation automatique, conservation des visuels manuels, brouillon et publication explicite à 390 et 1440 pixels avec moteur simulé. Une recette du vrai moteur sur une photo originale est nécessaire sur chaque serveur cible.
+`tests/auto-cutout.test.ts` : transparence, pixels visibles conservés, cache, dédoublonnage, traitement exclusif et refus de sources invalides. `tests/auto-cutout-routes.test.ts` : permissions, validation et brouillon privé, commandes et stock inchangés. `tests/ui/home-hero-couture.spec.ts` : préparation automatique, conservation des visuels manuels, brouillon et publication explicite à 390 et 1440 pixels avec moteur simulé. Une recette du vrai moteur sur une photo originale est nécessaire sur chaque serveur cible. Mesure sur le VPS IMAD (1 décembre 2026) : masque identique après optimisation, environ 25 secondes et 6,4 Gio au pic sur la photo d’essai ; ces valeurs varient selon la machine et la charge.
