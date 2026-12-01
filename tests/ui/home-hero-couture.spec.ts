@@ -117,6 +117,8 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     const fixture = await prepare(page);
+    const unselectedVisual = { productId: "9".repeat(24), image: "/images/couture/studio.jpg" };
+    fixture.content.heroProductVisuals.push(unselectedVisual);
     const started: string[] = [];
     await page.route("**/api/uploads/cutout/config", (route) =>
       route.fulfill({
@@ -163,7 +165,8 @@ for (const width of [390, 1440]) {
       page.getByText("Brouillon enregistré. Les visiteurs ne le voient pas.", { exact: true }),
     ).toBeVisible();
     expect(fixture.content.heroAutoCutout).toBe(true);
-    expect(fixture.content.heroProductVisuals).toHaveLength(4);
+    expect(fixture.content.heroProductVisuals).toHaveLength(5);
+    expect(fixture.content.heroProductVisuals).toContainEqual(unselectedVisual);
     expect(fixture.content.heroProductVisuals[0]).toEqual({
       productId: fixture.products[0].id,
       image: "/images/couture/studio.jpg",

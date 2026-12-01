@@ -238,7 +238,7 @@ export default function ContentTab() {
                                 automatic={content.heroAutoCutout ?? false} onAutomaticChange={enabled => change("heroAutoCutout", enabled)}
                                 onChange={(id, image) => {
                                     setContent(old => ({...old, heroProductVisuals: [
-                                        ...(old.heroProductVisuals ?? []).filter(v => v.productId !== id && heroIds.includes(v.productId)),
+                                        ...(old.heroProductVisuals ?? []).filter(v => v.productId !== id),
                                         ...(image ? [{productId: id, image}] : []),
                                     ]}));
                                     setDirty(true);
