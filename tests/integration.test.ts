@@ -2745,3 +2745,36 @@ test("Campaign attribution is optional, immutable on replay, private, exportable
         await prisma.user.deleteMany({where:{id:writerId}});
     }
 });
+
+test("Couture dedicated photographs round-trip privately and publish without changing catalogue images", async () => {
+    const initial = (await request(app).get("/api/content/admin").set(admin())).body.data;
+    const original = await prisma.product.findUniqueOrThrow({where:{id:product.id}});
+    const draft = {...initial.draft,heroLayout:"couture",heroProductMode:"manual",heroProductIds:[product.id],
+        heroProductVisuals:[{productId:product.id,image:"/images/couture/studio.jpg"}],
+        deliveryText:"",returnsText:"",privacyText:"",businessAddress:""};
+    const publicBefore = (await request(app).get("/api/content")).body.data;
+    assert.equal((await request(app).post("/api/content/draft").set(admin()).send({expectedRevision:initial.revision,content:draft})).status,200);
+    assert.deepEqual((await request(app).get("/api/content")).body.data,publicBefore);
+    assert.equal((await request(app).post("/api/content/publish").set(admin()).send({expectedRevision:initial.revision+1})).status,200);
+    const published=(await request(app).get("/api/content")).body.data;
+    assert.equal(published.heroLayout,"couture");assert.deepEqual(published.heroProductVisuals,draft.heroProductVisuals);
+    assert.deepEqual((await prisma.product.findUniqueOrThrow({where:{id:product.id}})).images,original.images);
+    assert.equal((await request(app).post("/api/content/rollback").set(admin()).send({expectedRevision:initial.revision+2})).status,200);
+    assert.deepEqual((await request(app).get("/api/content")).body.data,publicBefore);
+});
+
+test("Couture rejects unsafe image references, duplicate identities and oversized selections atomically",async()=>{
+ const initial=(await request(app).get("/api/content/admin").set(admin())).body.data;
+ for(const visuals of [
+   [{productId:product.id,image:"javascript:alert(1)"}],
+   [{productId:product.id,image:"/images/../secret.png"}],
+   [{productId:product.id,image:"https://evil.invalid/track.png"}],
+   [{productId:'invalid',image:'/images/hero-1.png'}],
+   [{productId:product.id,image:'/images/hero-1.png'},{productId:product.id.toUpperCase(),image:'/images/hero-2.png'}],
+   Array.from({length:7},(_,i)=>({productId:i.toString(16).padStart(24,'0'),image:'/images/hero-1.png'})),
+ ]){
+  assert.equal((await request(app).post('/api/content/draft').set(admin()).send({expectedRevision:initial.revision,content:{...initial.draft,heroLayout:'couture',heroProductVisuals:visuals}})).status,400);
+ }
+ assert.equal((await request(app).get('/api/content/admin').set(admin())).body.data.revision,initial.revision);
+ assert.equal((await request(app).post('/api/content/draft').send({expectedRevision:initial.revision,content:initial.draft})).status,401);
+});

@@ -1,6 +1,16 @@
 import { posArabic } from "./pos-translations";
 import { teamArabic } from "./team-translations";
 export const adminArabic: Record<string, string> = {
+    "Présentation du bandeau": "طريقة عرض البانر",
+    "Collection 3D": "المجموعة ثلاثية الأبعاد",
+    "Défilé couture": "عرض الأزياء",
+    "Photos du défilé couture": "صور عرض الأزياء",
+    "Importez une photo PNG ou WebP à fond transparent pour chaque produit. La photo du catalogue reste intacte. Sans photo dédiée, le bandeau conserve la photo originale avec son fond.": "أضيفوا صورة PNG أو WebP بخلفية شفافة لكل منتج. تبقى صورة المتجر الأصلية كما هي. عند غياب صورة خاصة، يستخدم البانر الصورة الأصلية بخلفيتها.",
+    "Photo dédiée au bandeau": "صورة خاصة بالبانر",
+    "Revenir à la photo du catalogue": "الرجوع إلى صورة المتجر",
+    "Photo du catalogue utilisée": "تُستخدم صورة المتجر الأصلية",
+    "Photo ajoutée au brouillon. Vérifiez l’aperçu avant de publier.": "أُضيفت الصورة إلى المسودة. تحققوا من المعاينة قبل النشر.",
+    "Pour associer une photo détourée à chaque produit, utilisez Choisir les produits.": "لربط صورة بخلفية شفافة بكل منتج، استخدموا اختيار المنتجات.",
     "Media Buyer": "Media Buyer", "Reliez vos dépenses publicitaires aux commandes réellement livrées.": "اربطوا مصاريف الإعلانات بالطلبات المسلّمة فعلياً.", "Consulter Media Buyer et les dépenses publicitaires": "عرض Media Buyer ومصاريف الإعلانات",
     "Sessions de connexion": "جلسات تسجيل الدخول",
     "Consultez vos sessions du dashboard et fermez les autres connexions en conservant celle-ci.": "اطّلعوا على جلسات لوحة الإدارة وأغلقوا الجلسات الأخرى مع الإبقاء على هذه الجلسة.",

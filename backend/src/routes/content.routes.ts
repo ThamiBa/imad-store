@@ -13,6 +13,13 @@ const contentSchema = z
         heroSubtitle: text,
         heroImage: z.string().refine(isPublishableImage),
         heroProductMode: z.enum(["auto", "manual"]).optional(),
+        heroLayout: z.enum(["collection", "couture"]).optional(),
+        heroProductVisuals: z.array(z.object({
+            productId: objectIdSchema,
+            image: z.string().max(2000).refine(isPublishableImage),
+        }).strict()).max(MAX_HERO_PRODUCTS)
+            .refine(visuals => new Set(visuals.map(v => v.productId)).size === visuals.length,
+                "Une seule photo de bandeau par produit.").optional(),
         heroProductIds: z.array(objectIdSchema.transform(id => id.toLowerCase())).max(MAX_HERO_PRODUCTS)
             .refine(ids => new Set(ids).size === ids.length, "Un produit ne peut figurer qu’une fois dans le bandeau.").optional(),
         heroAutoplay: z.boolean().optional(),

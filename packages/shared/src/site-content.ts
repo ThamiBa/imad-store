@@ -10,6 +10,10 @@ export interface SiteContent {
     /** Legacy content without a mode remains automatic unless it already has a selection. */
     heroProductMode?: "auto" | "manual";
     heroProductIds?: string[];
+    /** An optional layout; existing merchants retain the collection presentation. */
+    heroLayout?: "collection" | "couture";
+    /** Dedicated photographs, keyed by product identity, never used by the catalogue. */
+    heroProductVisuals?: Array<{ productId: string; image: string }>;
     heroAutoplay?: boolean;
     heroMinimalControls?: boolean;
     featuredTitle: string;
