@@ -42,3 +42,5 @@ Ce code ne constitue pas une publication sur le VPS ni une connexion réelle. L'
 ## Recette de raccordement du 1er décembre 2026
 
 Le candidat a été remis sur Master après la PR194, sans modifier sa vitrine. Les cinq tests du service passent avec le vrai adaptateur Worker AI Media Buyer actuel, dont le transport utilise `redirect:manual` avec refus des redirections. Le contrôle TypeScript backend réussit ; les 27 tests de l’application consommatrice passent. Aucune migration ni dépendance n’a été ajoutée. La publication réelle et le provisionnement des deux côtés doivent toujours être attestés séparément ; un test synthétique ne vaut pas une lecture de la boutique active.
+
+La nouvelle CI a réussi les tests applicatifs et du serveur combiné, mais l’audit du 1er décembre a révélé GHSA-ghv9-86vm-4v8m dans cross-spawn7.0.6, dépendance d’outillage uniquement. Le verrou est corrigé vers7.1.2 sans ajout de dépendance ni changement des images/Sharp. L’avis amont concerne l’exécution de fichiers batch sous Windows ; l’installation de production Linux n’est pas affectée par ce vecteur. L’audit reste obligatoire et n’est pas désactivé.
