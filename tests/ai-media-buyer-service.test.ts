@@ -27,7 +27,7 @@ test('optional peer contract round-trip uses the real scoped HTTP router and the
   const peer = await import(pathToFileURL(resolve(process.env.AI_MEDIA_BUYER_WORKER_MODULE!)).href);
   const a=app();
   const result=await peer.imadFetch({origin:'https://imadmode.com',storeId,token},{from:'2026-11-01',to:'2026-11-30'},async(url:URL,options:RequestInit)=>{
-    assert.equal(options.method,'GET');assert.equal(options.redirect,'error');
+    assert.equal(options.method,'GET');assert.equal(options.redirect,'manual');
     const r=await request(a.app).get(url.pathname).query(Object.fromEntries(url.searchParams)).set(options.headers as Record<string,string>).expect(200);
     return new Response(JSON.stringify(r.body),{headers:{'content-type':'application/json'}});
   });

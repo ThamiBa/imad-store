@@ -38,3 +38,7 @@ Tests synthétiques du routeur réel : rejet de la mauvaise clé/boutique, expir
 Aucune migration de schéma ni dépendance nouvelle. Seul le montage de ce routeur est ajouté à `app.ts`. Les flux commande, Pixel, stock, paiement, livraison et les calculs existants ne sont pas modifiés.
 
 Ce code ne constitue pas une publication sur le VPS ni une connexion réelle. L'activation nécessite une revue, une publication Imad vérifiée séparément, la configuration sécurisée des deux côtés, puis une première lecture réelle autorisée. Garder les sauvegardes et contrôles de préservation usuels ; aucun envoi de commande, événement Pixel, action Meta ou dépense n'est nécessaire pour cette recette.
+
+## Recette de raccordement du 1er décembre 2026
+
+Le candidat a été remis sur Master après la PR194, sans modifier sa vitrine. Les cinq tests du service passent avec le vrai adaptateur Worker AI Media Buyer actuel, dont le transport utilise `redirect:manual` avec refus des redirections. Le contrôle TypeScript backend réussit ; les 27 tests de l’application consommatrice passent. Aucune migration ni dépendance n’a été ajoutée. La publication réelle et le provisionnement des deux côtés doivent toujours être attestés séparément ; un test synthétique ne vaut pas une lecture de la boutique active.
