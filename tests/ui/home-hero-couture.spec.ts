@@ -68,6 +68,45 @@ async function prepare(page: Page) {
   };
 }
 for (const width of [390, 1440]) {
+  test(`Couture resumes after pointer selection but keeps an explicit pause at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const fixture = await prepare(page);
+    await page.route("**/api/content", (route) =>
+      route.fulfill({
+        json: { success: true, data: fixture.content },
+      }),
+    );
+    await page.route("**/api/content/hero-products", (route) =>
+      route.fulfill({
+        json: { success: true, data: fixture.products },
+      }),
+    );
+    await page.clock.install();
+    await page.goto("/");
+    const hero = page.locator(".couture-hero");
+    await expect(hero).toHaveAttribute("data-rotation-state", "playing");
+    await hero.getByRole("button", { name: "عرض المنتج 2 من 4", exact: true }).click();
+    await expect(hero).toHaveAttribute("data-active", fixture.products[1].id);
+    await expect(hero).toHaveAttribute("data-rotation-state", "paused");
+    await expect(
+      hero.getByRole("button", { name: "إيقاف العرض التلقائي", exact: true }),
+    ).toBeVisible();
+    await page.clock.fastForward(10_100);
+    await expect(hero).toHaveAttribute("data-rotation-state", "playing");
+    await page.clock.fastForward(6_600);
+    await expect(hero).toHaveAttribute("data-active", fixture.products[2].id);
+    await hero.getByRole("button", { name: "إيقاف العرض التلقائي", exact: true }).click();
+    await page.clock.fastForward(20_000);
+    await expect(hero).toHaveAttribute("data-active", fixture.products[2].id);
+    await expect(hero).toHaveAttribute("data-rotation-state", "paused");
+    await hero.getByRole("button", { name: "تشغيل العرض التلقائي", exact: true }).click();
+    await expect(hero).toHaveAttribute("data-rotation-state", "playing");
+    await expect(hero.locator(".couture-colors-label")).toHaveText("الألوان المتوفرة");
+    expect(fixture.writes).toEqual([]);
+  });
   test(`Couture shows a newly selected fourth product with its own metadata at ${width}px`, async ({
     page,
   }) => {

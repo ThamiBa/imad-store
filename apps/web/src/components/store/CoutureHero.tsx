@@ -130,7 +130,9 @@ export function CoutureHero({
       data-rotation-state={playing ? "playing" : "paused"}
       data-interacting={hold || paused || focused ? "true" : undefined}
       style={height ? ({ "--couture-height": `${height}px` } as CSSProperties) : undefined}
-      onFocusCapture={() => setFocused(true)}
+      onFocusCapture={(e) =>
+        setFocused(e.target instanceof Element && e.target.matches(":focus-visible"))
+      }
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
