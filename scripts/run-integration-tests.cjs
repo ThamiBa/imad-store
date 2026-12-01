@@ -19,7 +19,7 @@ const env = {
     UPLOAD_DIR: path.resolve(".test-runtime", name, "uploads"),
 };
 for (const key of Object.keys(env))
-    if (/^(GOOGLE_|TELEGRAM_BOT_|SMTP_|RESEND_|STRIPE_|STORE_INSTANCE_ID$|STORE_SETUP_MODE$|STORE_DISPLAY_NAME$|CRM_COMPANY_ID$|DESKCOMM_STATUS_)/.test(key)) delete env[key];
+    if (/^(AI_MEDIA_BUYER_|GOOGLE_|TELEGRAM_BOT_|SMTP_|RESEND_|STRIPE_|STORE_INSTANCE_ID$|STORE_SETUP_MODE$|STORE_DISPLAY_NAME$|CRM_COMPANY_ID$|DESKCOMM_STATUS_)/.test(key)) delete env[key];
 (async () => {
 await createDatabase(name);
 try {
@@ -67,6 +67,7 @@ const result = spawnSync(
         "tests/resale-installation.test.ts",
         "tests/campaign-attribution.test.ts",
         "tests/media-buyer.test.ts",
+        "tests/ai-media-buyer-service.test.ts",
         "tests/media-review-demo.test.ts",
         "tests/fresh-runtime-installation.test.ts",
         "tests/deskcomm-form.test.ts",
