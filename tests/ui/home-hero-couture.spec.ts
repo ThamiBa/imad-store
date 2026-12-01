@@ -68,6 +68,67 @@ async function prepare(page: Page) {
   };
 }
 for (const width of [390, 1440]) {
+  test(`Automatic cutouts prepare only missing visuals in the draft at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const fixture = await prepare(page);
+    const started: string[] = [];
+    await page.route("**/api/uploads/cutout/config", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: { available: true, local: true, busy: false, engine: "Isolated masker" },
+        },
+      }),
+    );
+    await page.route("**/api/uploads/cutout", (route) => {
+      const id = route.request().postDataJSON().productId;
+      started.push(id);
+      return route.fulfill({
+        status: 202,
+        json: { success: true, data: { jobId: id.padEnd(64, "a"), state: "processing" } },
+      });
+    });
+    await page.route(/\/api\/uploads\/cutout\/[a-f0-9]{64}\?/, (route) => {
+      const id = new URL(route.request().url()).searchParams.get("productId")!;
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            jobId: id.padEnd(64, "a"),
+            state: "ready",
+            url: "/uploads/" + id.padEnd(64, "b") + ".webp",
+          },
+        },
+      });
+    });
+    await page.reload();
+    await page
+      .getByRole("checkbox", {
+        name: "Détourer automatiquement les produits choisis pour le bandeau",
+        exact: true,
+      })
+      .check();
+    await expect.poll(() => started.length, { timeout: 20_000 }).toBe(3);
+    await expect(
+      page.getByRole("button", { name: "Enregistrer le brouillon", exact: true }),
+    ).toBeEnabled({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Enregistrer le brouillon", exact: true }).click();
+    await expect(
+      page.getByText("Brouillon enregistré. Les visiteurs ne le voient pas.", { exact: true }),
+    ).toBeVisible();
+    expect(fixture.content.heroAutoCutout).toBe(true);
+    expect(fixture.content.heroProductVisuals).toHaveLength(4);
+    expect(fixture.content.heroProductVisuals[0]).toEqual({
+      productId: fixture.products[0].id,
+      image: "/images/couture/studio.jpg",
+    });
+    expect(started).toEqual(fixture.products.slice(1).map((p) => p.id));
+    expect(fixture.writes).toEqual(["/api/content/draft"]);
+    expect(JSON.stringify(fixture.products.map((p) => p.images))).toBe(fixture.originals);
+  });
+
   test(`Couture resumes after pointer selection but keeps an explicit pause at ${width}px`, async ({
     page,
   }) => {

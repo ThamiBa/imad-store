@@ -1,6 +1,17 @@
 import { posArabic } from "./pos-translations";
 import { teamArabic } from "./team-translations";
 export const adminArabic: Record<string, string> = {
+    "Détourer automatiquement les produits choisis pour le bandeau": "إزالة خلفية صور المنتجات المختارة للبانر تلقائياً",
+    "Le fond est retiré sur le serveur. Les originaux sont conservés et les résultats restent dans le brouillon.": "تُزال الخلفية على الخادم، وتبقى الصور الأصلية كما هي. تُضاف النتائج إلى المسودة فقط.",
+    "Détourage automatique indisponible. L’import d’une photo transparente reste possible.": "إزالة الخلفية تلقائياً غير متاحة حالياً. يمكن استيراد صورة بخلفية شفافة.",
+    "Détourer la photo": "إزالة خلفية الصورة",
+    "Refaire le détourage": "إعادة إزالة الخلفية",
+    "Détourage en cours…": "جارٍ إزالة الخلفية…",
+    "Préparation de la photo, cela peut prendre quelques instants.": "جارٍ تجهيز الصورة، قد يستغرق ذلك بعض الوقت.",
+    "Détourage ajouté au brouillon. Vérifiez les contours avant de publier.": "أُضيفت الصورة إلى المسودة. تحققوا من الحواف والتفاصيل قبل النشر.",
+    "Désactivez le détourage automatique pour revenir à la photo du catalogue.": "أوقفوا الإزالة التلقائية للخلفية للعودة إلى صورة المتجر الأصلية.",
+    "Le détourage n’a pas abouti. Réessayez.": "لم تكتمل إزالة الخلفية. حاولوا مرة أخرى.",
+
     "Présentation du bandeau": "طريقة عرض البانر",
     "Collection 3D": "المجموعة ثلاثية الأبعاد",
     "Défilé couture": "عرض الأزياء",
