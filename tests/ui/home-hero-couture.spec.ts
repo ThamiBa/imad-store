@@ -74,19 +74,10 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const fixture = await prepare(page);
-    await page.route("**/api/content", (route) =>
-      route.fulfill({
-        json: { success: true, data: fixture.content },
-      }),
-    );
-    await page.route("**/api/content/hero-products", (route) =>
-      route.fulfill({
-        json: { success: true, data: fixture.products },
-      }),
-    );
     await page.clock.install();
-    await page.goto("/");
+    await page.getByRole("button", { name: "Aperçu du brouillon", exact: true }).click();
     const hero = page.locator(".couture-hero");
+    await hero.getByRole("button", { name: "تشغيل العرض التلقائي", exact: true }).click();
     await expect(hero).toHaveAttribute("data-rotation-state", "playing");
     await hero.getByRole("button", { name: "عرض المنتج 2 من 4", exact: true }).click();
     await expect(hero).toHaveAttribute("data-active", fixture.products[1].id);
