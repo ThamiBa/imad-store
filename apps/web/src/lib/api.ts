@@ -694,6 +694,47 @@ export async function uploadProductImage(file: File): Promise<string> {
         .url;
 }
 
+export type CutoutResult = {
+  jobId: string;
+  state: "processing" | "ready" | "failed";
+  url?: string;
+  error?: string;
+};
+export async function getCutoutStatus() {
+  const value = (await api.get("/uploads/cutout/config")).data.data;
+  if (typeof value?.available !== "boolean") throw new Error("État du détourage indisponible.");
+  return value as { available: boolean; busy: boolean; local: boolean; engine: string };
+}
+export async function prepareHeroCutout(productId: string, signal?: AbortSignal): Promise<string> {
+  let value: CutoutResult = (await api.post("/uploads/cutout", { productId }, { signal })).data
+    .data;
+  const started = Date.now();
+  while (
+    value?.state === "processing" &&
+    /^[a-f0-9]{64}$/.test(value.jobId) &&
+    Date.now() - started < 210_000
+  ) {
+    await new Promise<void>((resolve, reject) => {
+      const done = () => {
+        signal?.removeEventListener("abort", cancel);
+        resolve();
+      };
+      const timer = setTimeout(done, 1500);
+      const cancel = () => {
+        clearTimeout(timer);
+        reject(new Error("Traitement annulé."));
+      };
+      if (signal?.aborted) cancel();
+      else signal?.addEventListener("abort", cancel, { once: true });
+    });
+    value = (await api.get(`/uploads/cutout/${value.jobId}`, { params: { productId }, signal }))
+      .data.data;
+  }
+  if (value?.state !== "ready" || !/^\/uploads\/[a-f0-9]{64}\.webp$/.test(value.url || ""))
+    throw new Error(value?.error || "Le traitement n’a pas abouti. Relancez le détourage.");
+  return value.url!;
+}
+
 export type StoreAnalyticsSummary = {
     funnel?: {cartVisits:number;checkoutVisits:number;confirmedOrders:number;shippedOrders:number;deliveredOrders:number;cancelledOrders:number;unknownOrders:number};
     days: number;

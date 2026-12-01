@@ -19,7 +19,7 @@ const env = {
     UPLOAD_DIR: path.resolve(".test-runtime", name, "uploads"),
 };
 for (const key of Object.keys(env))
-    if (/^(AI_MEDIA_BUYER_|GOOGLE_|TELEGRAM_BOT_|SMTP_|RESEND_|STRIPE_|STORE_INSTANCE_ID$|STORE_SETUP_MODE$|STORE_DISPLAY_NAME$|CRM_COMPANY_ID$|DESKCOMM_STATUS_)/.test(key)) delete env[key];
+    if (/^(IMAD_CUTOUT_|AI_MEDIA_BUYER_|GOOGLE_|TELEGRAM_BOT_|SMTP_|RESEND_|STRIPE_|STORE_INSTANCE_ID$|STORE_SETUP_MODE$|STORE_DISPLAY_NAME$|CRM_COMPANY_ID$|DESKCOMM_STATUS_)/.test(key)) delete env[key];
 (async () => {
 await createDatabase(name);
 try {
@@ -75,6 +75,8 @@ const result = spawnSync(
         "tests/admin-summary.test.ts",
         "tests/admin-locale.test.ts",
         "tests/admin-products.test.ts",
+        "tests/auto-cutout.test.ts",
+        "tests/auto-cutout-routes.test.ts",
     ],
     { env, stdio: "inherit" },
 );

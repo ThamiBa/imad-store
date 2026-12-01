@@ -8,7 +8,7 @@ Dans **Contenu du site → Bandeau d’accueil** :
 
 1. Choisir **Défilé couture**. Le style Collection 3D reste disponible et reste le choix des configurations anciennes.
 2. Choisir **Choisir les produits**, puis sélectionner jusqu’à six produits et régler leur ordre.
-3. Dans **Photos du défilé couture**, importer une image PNG ou WebP à fond transparent pour chaque produit. Utiliser un détourage fidèle de l’original, sans régénérer le vêtement, le visage ou les parties non photographiées. Le site ne détoure pas automatiquement les imports.
+3. Dans **Photos du défilé couture**, importer une image PNG ou WebP à fond transparent pour chaque produit. Utiliser un détourage fidèle de l’original, sans régénérer le vêtement, le visage ou les parties non photographiées. Le détourage automatique optionnel des produits sélectionnés est décrit dans [AUTO_CUTOUT.md](AUTO_CUTOUT.md).
 4. Enregistrer le brouillon puis ouvrir son aperçu privé. Les photos du catalogue sont conservées ; sans visuel dédié ou si son chargement échoue, la photo originale sert de repli.
 5. Vérifier les cadrages et publier volontairement. Les visiteurs ne voient pas les changements du brouillon.
 

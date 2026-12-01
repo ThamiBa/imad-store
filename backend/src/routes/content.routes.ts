@@ -24,6 +24,7 @@ const contentSchema = z
             .refine(ids => new Set(ids).size === ids.length, "Un produit ne peut figurer qu’une fois dans le bandeau.").optional(),
         heroAutoplay: z.boolean().optional(),
         heroMinimalControls: z.boolean().optional(),
+        heroAutoCutout: z.boolean().optional(),
         featuredTitle: z.string().trim().min(1).max(160),
         homeSections: z.array(z.enum(homeSectionKeys)).max(homeSectionKeys.length)
             .refine((sections) => new Set(sections).size === sections.length, "Chaque section ne peut figurer qu’une fois.")

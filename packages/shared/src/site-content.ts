@@ -16,6 +16,7 @@ export interface SiteContent {
     heroProductVisuals?: Array<{ productId: string; image: string }>;
     heroAutoplay?: boolean;
     heroMinimalControls?: boolean;
+    heroAutoCutout?: boolean;
     featuredTitle: string;
     banners: Array<{ title: string; image: string; href: string }>;
     deliveryText: string;

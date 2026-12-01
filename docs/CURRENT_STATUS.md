@@ -1,3 +1,7 @@
+## Détourage automatique — candidat du 1 décembre 2026
+
+Option du bandeau couture : les produits choisis sans silhouette dédiée reçoivent une copie transparente locale dans le brouillon, jamais une publication implicite. Photos du catalogue et visuels déjà dédiés conservés. Installation CPU optionnelle et contrôlée, traitement exclusif, cache persistant et limites ; aucune migration ni écriture sur les données commerciales. Guide docs/AUTO_CUTOUT.md. Tests locaux des routes/masques réussis ; vérifications GitHub et recette du moteur serveur à confirmer avant publication.
+
 ## Cadrage couture desktop — 1 décembre 2026
 
 Correction demandée après l’aperçu : réduire les bandes latérales inutilisées. À partir de 1024 px et avec au moins trois produits, scène plus haute recadrée dans le hero et silhouettes latérales écartées ; proportions natives, photos, texte, ordre et défilement conservés. Le bas des vêtements peut être hors cadre, les visages restent visibles ; aperçu à valider avant activation réelle. Téléphone/tablette et sélections courtes inchangés. Aucun réglage ou donnée de production modifié.

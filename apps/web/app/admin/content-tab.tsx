@@ -235,6 +235,7 @@ export default function ContentTab() {
                                 error={heroIds.length > 0 && selectedHero.isError} onRetry={() => void selectedHero.refetch()} />
                             {content.heroLayout === "couture" && heroManual && <HeroVisuals ids={heroIds} products={selectedHero.data?.data ?? []}
                                 visuals={content.heroProductVisuals ?? []} busy={busy} onBusyChange={setBusy}
+                                automatic={content.heroAutoCutout ?? false} onAutomaticChange={enabled => change("heroAutoCutout", enabled)}
                                 onChange={(id, image) => {
                                     setContent(old => ({...old, heroProductVisuals: [
                                         ...(old.heroProductVisuals ?? []).filter(v => v.productId !== id && heroIds.includes(v.productId)),

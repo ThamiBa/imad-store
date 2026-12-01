@@ -1,3 +1,7 @@
+## Détourage local du hero — 1 décembre 2026
+
+Candidat : option heroAutoCutout dans le contenu, copies alpha seules de la première photo locale des produits sélectionnés, visuels existants conservés. Moteur CPU BiRefNet Lite optionnel avec modèle vérifié, verrou, cache, limites et permissions content.manage ; pas de nouvelle migration ni changement de données commerciales. Résultats en brouillon avec publication explicite ; import manuel maintenu. Guide docs/AUTO_CUTOUT.md. Recette et publication privées : outputs/auto-cutout-20261201. La présence du code ne prouve pas l’installation du moteur ni une validation de tous les contours.
+
 ## Lisibilité du hero couture — 1 décembre 2026
 
 Améliorations demandées après audit : panneau champagne compact avec titre sur une ligne dédiée, prix et couleurs disponibles en dessous, bouton doré distinct, grand nom de marque allégé et cadrage desktop moins rapproché. Les silhouettes originales, l’ordre, les prix et la rotation automatique 6,5 s restent conservés. Indication de glissement mobile, cibles de sélection 44 px et pause discrète accessible après interaction et au clavier ; mouvement réduit conservé. Aucun backend, schéma, dépendance, réglage de contenu ou donnée commerciale modifié. Tests et preuves privées dans outputs/hero-design-audit-20261201. Ne pas annoncer la publication avant le contrôle du candidat et de la révision exacte.
