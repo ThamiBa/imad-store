@@ -77,7 +77,9 @@ for (const width of [390, 1440]) {
     await page.clock.install();
     await page.getByRole("button", { name: "Aperçu du brouillon", exact: true }).click();
     const hero = page.locator(".couture-hero");
+    await hero.scrollIntoViewIfNeeded();
     await hero.getByRole("button", { name: "تشغيل العرض التلقائي", exact: true }).click();
+    await page.mouse.move(1, 1);
     await expect(hero).toHaveAttribute("data-rotation-state", "playing");
     await hero.getByRole("button", { name: "عرض المنتج 2 من 4", exact: true }).click();
     await expect(hero).toHaveAttribute("data-active", fixture.products[1].id);
@@ -89,11 +91,15 @@ for (const width of [390, 1440]) {
     await expect(hero).toHaveAttribute("data-rotation-state", "playing");
     await page.clock.fastForward(6_600);
     await expect(hero).toHaveAttribute("data-active", fixture.products[2].id);
+    // Reveal the deliberately transient control before requesting a persistent pause.
+    await hero.getByRole("button", { name: "عرض المنتج 3 من 4", exact: true }).click();
     await hero.getByRole("button", { name: "إيقاف العرض التلقائي", exact: true }).click();
+    await page.mouse.move(1, 1);
     await page.clock.fastForward(20_000);
     await expect(hero).toHaveAttribute("data-active", fixture.products[2].id);
     await expect(hero).toHaveAttribute("data-rotation-state", "paused");
     await hero.getByRole("button", { name: "تشغيل العرض التلقائي", exact: true }).click();
+    await page.mouse.move(1, 1);
     await expect(hero).toHaveAttribute("data-rotation-state", "playing");
     await expect(hero.locator(".couture-colors-label")).toHaveText("الألوان المتوفرة");
     expect(fixture.writes).toEqual([]);
