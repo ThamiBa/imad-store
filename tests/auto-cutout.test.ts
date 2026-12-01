@@ -279,6 +279,7 @@ test("Faint logo, opaque detached logo and soft bridges cannot lower the visible
   }
   const bridge = Buffer.from(subject);
   for (let y = 10; y < 90; y++) bridge[y * width + 80] = 54;
+  for (let y = 8; y < 30; y++) for (let x = 66; x < 94; x++) bridge[y * width + x] = 255;
   const result = await sharp(await run(bridge))
     .raw()
     .toBuffer({ resolveWithObject: true });

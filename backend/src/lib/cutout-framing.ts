@@ -13,7 +13,7 @@ export function cleanCutoutAlpha(pixels: Buffer, width: number, height: number) 
   };
   const parts: Part[] = [];
   for (let start = 0; start < count; start++) {
-    if (labels[start] || pixels[start * 4 + 3] < 8) continue;
+    if (labels[start] || pixels[start * 4 + 3] < 96) continue;
     if (parts.length >= 4096) throw new Error("Noisy cutout mask");
     const part: Part = {
       id: parts.length + 1,
@@ -44,7 +44,7 @@ export function cleanCutoutAlpha(pixels: Buffer, width: number, height: number) 
             ny = y + dy;
           if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
           const next = ny * width + nx;
-          if (!labels[next] && pixels[next * 4 + 3] >= 8) {
+          if (!labels[next] && pixels[next * 4 + 3] >= 96) {
             labels[next] = part.id;
             queue[tail++] = next;
           }
@@ -88,30 +88,31 @@ export function cleanCutoutAlpha(pixels: Buffer, width: number, height: number) 
   top = Math.max(0, top - 8);
   right = Math.min(width - 1, right + 8);
   bottom = Math.min(height - 1, bottom + 8);
-  for (let i = 0; i < count; i++) {
-    if (accepted.has(labels[i])) continue;
-    const x = i % width,
-      y = Math.floor(i / width);
-    let feather = false;
-    // Preserve very faint antialiased edge pixels immediately beside the subject.
-    if (pixels[i * 4 + 3] < 8) {
-      for (let dy = -2; dy <= 2 && !feather; dy++)
-        for (let dx = -2; dx <= 2; dx++) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (
-            nx >= 0 &&
-            nx < width &&
-            ny >= 0 &&
-            ny < height &&
-            accepted.has(labels[ny * width + nx])
-          ) {
-            feather = true;
-            break;
-          }
-        }
+  // A weak bridge must not merge an opaque watermark with the real subject.
+  // Restore only an eight-pixel soft fringe around accepted opaque components.
+  // The bounded distance transform is linear, including for noisy large masks.
+  const distance = new Uint8Array(count).fill(9);
+  for (let i = 0; i < count; i++) if (accepted.has(labels[i])) distance[i] = 0;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (x) distance[i] = Math.min(distance[i], distance[i - 1] + 1);
+      if (y) {
+        distance[i] = Math.min(distance[i], distance[i - width] + 1);
+        if (x) distance[i] = Math.min(distance[i], distance[i - width - 1] + 1);
+        if (x + 1 < width) distance[i] = Math.min(distance[i], distance[i - width + 1] + 1);
+      }
     }
-    if (!feather) pixels[i * 4 + 3] = 0;
-  }
+  for (let y = height - 1; y >= 0; y--)
+    for (let x = width - 1; x >= 0; x--) {
+      const i = y * width + x;
+      if (x + 1 < width) distance[i] = Math.min(distance[i], distance[i + 1] + 1);
+      if (y + 1 < height) {
+        distance[i] = Math.min(distance[i], distance[i + width] + 1);
+        if (x) distance[i] = Math.min(distance[i], distance[i + width - 1] + 1);
+        if (x + 1 < width) distance[i] = Math.min(distance[i], distance[i + width + 1] + 1);
+      }
+      if (distance[i] > 8) pixels[i * 4 + 3] = 0;
+    }
   return { left, top, width: right - left + 1, height: bottom - top + 1 };
 }
