@@ -125,6 +125,9 @@
   bottom: auto;
   height: min(100%, calc(min(var(--couture-height, 76svh), 950px) * 0.87));
 }
+.couture-figure:not(.has-dedicated-photo) .couture-product-image {
+  object-position: center top;
+}
 .couture-select {
   position: absolute;
   inset: 0;
