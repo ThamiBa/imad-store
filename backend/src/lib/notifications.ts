@@ -1,4 +1,6 @@
-import { google } from "googleapis";
+import { assertStoreInstallation } from "./store-installation";
+import { transitionOrderStatus } from "./order-lifecycle";
+import { statusSchema, objectIdSchema } from "./validation";
 import { prisma } from "./prisma";
 
 // Order shape used for Sheets export — Prisma order + nested items
@@ -38,6 +40,8 @@ export async function appendOrderToSheets(order: OrderWithItems): Promise<void> 
     }
 
     try {
+        // This optional SDK loads every Google API; keep it off the server's startup path.
+        const { google } = await import("googleapis");
         const auth = new google.auth.GoogleAuth({
             credentials: {
                 client_email: clientEmail,
@@ -91,6 +95,7 @@ export async function updateOrderStatusInSheets(orderId: string, status: string)
     }
 
     try {
+        const { google } = await import("googleapis");
         const auth = new google.auth.GoogleAuth({
             credentials: {
                 client_email: clientEmail,
@@ -130,6 +135,7 @@ export async function updateOrderStatusInSheets(orderId: string, status: string)
 
 // Background worker: poll Google Sheets for status changes every 30s
 export async function syncSheetsToDatabase(): Promise<void> {
+    await assertStoreInstallation();
     const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
     const privateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.replace(/\\n/g, "\n");
     const spreadsheetId = process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
@@ -137,6 +143,7 @@ export async function syncSheetsToDatabase(): Promise<void> {
     if (!clientEmail || !privateKey || !spreadsheetId) return;
 
     try {
+        const { google } = await import("googleapis");
         const auth = new google.auth.GoogleAuth({
             credentials: {
                 client_email: clientEmail,
@@ -156,7 +163,7 @@ export async function syncSheetsToDatabase(): Promise<void> {
 
         for (const row of rows) {
             const [id, , , , , , , , , , , , , , sheetStatus] = row;
-            if (!id) continue;
+            if (!objectIdSchema.safeParse(id).success) continue;
 
             const order = await prisma.order.findUnique({
                 where: { id },
@@ -165,31 +172,12 @@ export async function syncSheetsToDatabase(): Promise<void> {
 
             if (!order) continue;
 
-            if (sheetStatus && sheetStatus !== order.status) {
-                await prisma.order.update({
-                    where: { id },
-                    data: {
-                        status: sheetStatus as "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED",
-                        events: {
-                            create: {
-                                type: "status_changed",
-                                message: `Order status synced from Google Sheets: ${sheetStatus}`,
-                            },
-                        },
-                    },
-                });
-
-                await prisma.adminNotification.create({
-                    data: {
-                        type: "order_status",
-                        title: `Order #${id.slice(-6).toUpperCase()} → ${sheetStatus} (from Sheets)`,
-                        message: `Order status updated via Google Sheets sync`,
-                        orderId: id,
-                    },
-                });
-
-                console.log(`🔄 Synced order ${id} status from Sheets to DB: ${sheetStatus}`);
+            const parsed = statusSchema.safeParse(sheetStatus);
+            if (parsed.success && parsed.data !== order.status) {
+                try { await transitionOrderStatus(id, parsed.data, "sheets"); }
+                catch { console.warn("Sheets status transition rejected"); }
             }
+
         }
     } catch (err) {
         console.error("❌ Google Sheets sync error:", err);

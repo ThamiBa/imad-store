@@ -11,6 +11,7 @@ out/
 build/
 
 # Environment files
+.env*
 .env
 .env.local
 .env.*.local
@@ -38,3 +39,31 @@ apps/mobile/ios/
 
 # Prisma
 backend/prisma/migrations/*.sql
+
+# Git Memory 03: exclude local secrets and execution artifacts
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.sqlite
+*.sqlite3
+*.tsbuildinfo
+reports/
+backups/
+candidates/
+.local/
+coverage/
+
+# Durable local product images and isolated test data
+backend/uploads/
+.test-runtime/
+
+# Isolated Playwright results
+/test-results/
+/playwright-report/
+
+# Python operational checks
+__pycache__/
+*.pyc

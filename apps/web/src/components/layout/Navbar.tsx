@@ -1,176 +1,330 @@
 "use client";
-
+import { useBranding } from "@/components/BrandingProvider";
+import { categoryVisual } from "../store/category-visuals";
+import { ProductPhoto } from "../store/ProductPhoto";
+import { trapDialogFocus } from "./dialog-focus";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
-import { ShoppingBag, Menu, X } from "lucide-react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import {
+    ShoppingBag,
+    Menu,
+    ArrowUpLeft,
+    Search,
+    House,
+    LayoutGrid,
+    MessageCircle,
+    X,
+    Truck,
+    PackageCheck,
+} from "lucide-react";
+import { useRef, useEffect, useState } from "react";
 import { useCartStore } from "@/store/cart.store";
-
-/* Arabic-only */
-
-const NAV_LINKS = [
-    { href: "/", labelAr: "الرئيسية" },
-    { href: "/shop", labelAr: "المتجر" },
-    { href: "/shop?category=bags", labelAr: "الحقائب" },
-    { href: "/shop?category=abayas", labelAr: "العبايات" },
-    { href: "/shop?category=shailan", labelAr: "شيلان" },
-    { href: "/shop?category=shoes-women", labelAr: "أحذية نسائية" },
-    { href: "/shop?category=pyjamas", labelAr: "بيجامات" },
-    { href: "/shop?category=shoes-men", labelAr: "سابو رجالي" },
+import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { getCategories } from "@/lib/api";
+import { availableCatalogSections, publishedCategories } from "@/lib/catalog-navigation";
+import { CatalogSectionLinks } from "../store/CatalogSectionLinks";
+import { catalogSections } from "@imad-store/shared";
+import { StoreSearch } from "./StoreSearch";
+import { SocialIcon } from "../store/StoreIcons";
+const dockLinks = [
+    ["/", "الرئيسية", House],
+    ["/shop", "المتجر", LayoutGrid],
+    ["/contact", "تواصلوا معنا", MessageCircle],
+] as const;
+const links = [
+    ["/", "الرئيسية"],
+    ["/shop", "المتجر"],
+    ["/contact", "تواصلوا معنا"],
 ];
-
-const DELIVERY_MSG = "📦 توصيل لجميع أنحاء المغرب • الدفع عند الاستلام 📦";
-
-export function Navbar() {
-    const [scrolled, setScrolled] = useState(false);
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [mounted, setMounted] = useState(false);
-    const openCart = useCartStore(s => s.openCart);
-    const cartItems = useCartStore(s => s.items);
-    const count = mounted ? cartItems.reduce((acc, i) => acc + i.quantity, 0) : 0;
-
+export function Navbar({ whatsappUrl }: { whatsappUrl?: string }) {
+    const brand = useBranding();
+    const header = useRef<HTMLElement>(null);
     useEffect(() => {
-        setMounted(true);
-        const fn = () => setScrolled(window.scrollY > 40);
-        window.addEventListener("scroll", fn, { passive: true });
-        return () => window.removeEventListener("scroll", fn);
+        const element = header.current;
+        const shell = element?.closest<HTMLElement>(".store-shell");
+        if (!element || !shell) return;
+        const update = () =>
+            shell.style.setProperty(
+                "--store-header-offset",
+                `${Math.ceil(element.getBoundingClientRect().height) + 12}px`,
+            );
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(element);
+        return () => observer.disconnect();
     }, []);
-
+    const { data = [] } = useQuery({
+        queryKey: ["public-categories"],
+        queryFn: getCategories,
+        staleTime: 60_000,
+    });
+    const categories = publishedCategories(data);
+    const sections = availableCatalogSections(data);
+    const desktopLinks = [
+        ...links.slice(0, 2),
+        ...sections.map((section) => [`/shop?section=${section}`, catalogSections[section].nameAr]),
+        links[2],
+    ];
+    const menu = useRef<HTMLDialogElement>(null);
+    const path = usePathname();
+    const menuTrigger = useRef<HTMLButtonElement>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    function closeMenu() {
+        menu.current?.close();
+    }
+    function openMenu() {
+        menu.current?.showModal();
+        setMenuOpen(true);
+    }
+    useEffect(() => {
+        if (!menuOpen) return;
+        const oldOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = oldOverflow;
+        };
+    }, [menuOpen]);
+    useEffect(() => {
+        menu.current?.close();
+    }, [path]);
+    useEffect(() => {
+        const desktop = window.matchMedia("(min-width: 768px)");
+        const changed = () => {
+            if (desktop.matches) menu.current?.close();
+        };
+        desktop.addEventListener("change", changed);
+        return () => desktop.removeEventListener("change", changed);
+    }, []);
+    const [count, setCount] = useState(0);
+    useEffect(() => {
+        const update = () => setCount(useCartStore.getState().itemCount());
+        const task = setTimeout(update, 0);
+        const unsubscribe = useCartStore.subscribe(update);
+        return () => {
+            clearTimeout(task);
+            unsubscribe();
+        };
+    }, []);
     return (
         <>
-            <motion.header
-                initial={{ y: -80, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                className="fixed top-0 inset-x-0 z-50"
-                style={{
-                    background: "rgba(255,255,255,0.98)",
-                    backdropFilter: "blur(20px)",
-                    WebkitBackdropFilter: "blur(20px)",
-                    borderBottom: "1px solid rgba(201,169,110,0.2)",
-                }}
-            >
-                {/* ── Top row: Logo · Delivery Ticker · Cart ─────────── */}
-                <div
-                    className="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-between gap-4"
-                    style={{ paddingTop: scrolled ? 10 : 16, paddingBottom: scrolled ? 10 : 16, transition: "padding 0.3s" }}
-                >
-                    <Link href="/" className="flex flex-col leading-none shrink-0 group">
-                        <span
-                            className="text-[26px] md:text-[30px] font-light tracking-[0.15em] text-[#1A1A2E] group-hover:text-[#C9A96E] transition-colors"
-                            style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                        >
-                            IMAD
-                        </span>
-                        <span className="text-[7px] tracking-[0.55em] text-[#C9A96E] uppercase font-semibold -mt-1">
-                            Mode
-                        </span>
+            <header ref={header} className="site-header refined-header">
+                <div className="nav-inner">
+                    <Link
+                        href="/"
+                        aria-label={`${brand.name} — الرئيسية`}
+                        className="brand-wordmark"
+                        dir="ltr"
+                    >
+                        <BrandLogo />
                     </Link>
-
-                    <div className="flex-1 overflow-hidden flex items-center justify-center h-7" dir="ltr">
-                        <motion.p
-                            key="ticker"
-                            animate={{ x: [220, -220] }}
-                            transition={{ repeat: Infinity, duration: 10, ease: "easeInOut", repeatType: "reverse" }}
-                            className="whitespace-nowrap text-[17px] md:text-[19px] font-bold tracking-wide text-[#1A1A2E] select-none"
-                            dir="rtl"
-                        >
-                            {DELIVERY_MSG}
-                        </motion.p>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                        <button onClick={openCart} className="relative flex items-center text-[#1A1A2E] hover:text-[#C9A96E] transition-colors p-2">
-                            <ShoppingBag size={28} strokeWidth={1.5} />
-                            <AnimatePresence>
-                                {mounted && count > 0 && (
-                                    <motion.span
-                                        initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
-                                        className="absolute -top-1 -right-1 bg-[#C9A96E] text-white text-[9px] font-bold w-[18px] h-[18px] rounded-full flex items-center justify-center"
-                                    >
-                                        {count}
-                                    </motion.span>
-                                )}
-                            </AnimatePresence>
-                        </button>
-                        <button
-                            onClick={() => setMobileOpen(true)}
-                            className="lg:hidden text-[#1A1A2E] hover:text-[#C9A96E] transition-colors p-1"
-                        >
-                            <Menu size={24} strokeWidth={1.5} />
-                        </button>
-                    </div>
-                </div>
-
-                <div className="hidden lg:block border-t border-[#C9A96E]/10">
-                    <nav className="max-w-7xl mx-auto px-6 flex items-center justify-center gap-8 py-3" dir="rtl">
-                        {NAV_LINKS.map((link) => (
+                    <nav aria-label="التنقل الرئيسي" className="desktop-navigation">
+                        {desktopLinks.map(([href, label]) => (
                             <Link
-                                key={link.href}
-                                href={link.href}
-                                className="relative text-[14px] tracking-[0.1em] font-semibold text-[#1A1A2E]/80 hover:text-[#C9A96E] transition-colors duration-200 group whitespace-nowrap"
+                                key={href}
+                                href={href}
+                                aria-current={
+                                    (
+                                        href === "/shop"
+                                            ? path.startsWith("/shop") ||
+                                              path.startsWith("/products/")
+                                            : path === href
+                                    )
+                                        ? "page"
+                                        : undefined
+                                }
+                                className="action nav-link"
                             >
-                                {link.labelAr}
-                                <span className="absolute -bottom-0.5 right-0 w-0 h-[1.5px] bg-[#C9A96E] group-hover:w-full transition-all duration-300 origin-right" />
+                                {label}
                             </Link>
                         ))}
                     </nav>
-                </div>
-            </motion.header>
-
-            <AnimatePresence>
-                {mobileOpen && (
-                    <>
-                        <motion.div
-                            key="overlay"
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            transition={{ duration: 0.25 }}
-                            style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,0.7)" }}
-                            onClick={() => setMobileOpen(false)}
-                        />
-                        <motion.div
-                            key="drawer"
-                            initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
-                            transition={{ type: "spring", damping: 30, stiffness: 250 }}
-                            style={{ position: "fixed", top: 0, bottom: 0, zIndex: 91, width: 300, left: 0 }}
-                            className="bg-[#FDFAF6] flex flex-col shadow-2xl"
+                    <div className="nav-actions flex gap-2">
+                        <StoreSearch />
+                        <button
+                            className="action cart-toggle"
+                            id="store-cart-trigger"
+                            aria-haspopup="dialog"
+                            aria-controls="store-cart"
+                            aria-label={`فتح السلة، ${count} قطعة`}
+                            onClick={() => useCartStore.getState().openCart()}
                         >
-                            <div className="bg-[#1A1A2E] px-6 py-5 flex items-center justify-between shrink-0">
-                                <span className="text-xl font-light text-white tracking-[0.2em]"
-                                    style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                                    IMAD <span className="text-[#C9A96E] text-xs">Mode</span>
-                                </span>
-                                <button
-                                    onClick={() => setMobileOpen(false)}
-                                    className="w-8 h-8 flex items-center justify-center border border-white/20 text-white/50 hover:text-[#C9A96E] hover:border-[#C9A96E]/40 transition-colors"
-                                >
-                                    <X size={16} strokeWidth={1.5} />
+                            <ShoppingBag size={20} aria-hidden="true" />
+                            <span className="cart-label">السلة</span>
+                            <span className="cart-count">{count}</span>
+                        </button>
+                        <button
+                            className="action mobile-menu-toggle"
+                            aria-label="فتح القائمة"
+                            ref={menuTrigger}
+                            aria-haspopup="dialog"
+                            aria-controls="store-menu"
+                            aria-expanded={menuOpen}
+                            onClick={openMenu}
+                        >
+                            <Menu size={22} aria-hidden="true" />
+                            <span className="sr-only">القائمة</span>
+                        </button>
+                    </div>
+                </div>
+                <div className="announcement-bar">
+                    <p>
+                        الدفع عند الاستلام <span aria-hidden="true">✦</span> تفاصيل واضحة قبل تأكيد
+                        الطلب
+                    </p>
+                    <Link href="/delivery">
+                        معلومات التوصيل <ArrowUpLeft size={14} aria-hidden="true" />
+                    </Link>
+                </div>
+                <dialog
+                    id="store-menu"
+                    onKeyDown={trapDialogFocus}
+                    className="menu-dialog store-menu"
+                    ref={menu}
+                    aria-labelledby="menu-title"
+                    onClose={() => {
+                        setMenuOpen(false);
+                        menuTrigger.current?.focus({ preventScroll: true });
+                    }}
+                >
+                    <div className="store-menu-top">
+                        <div>
+                            <p className="menu-eyebrow" dir="ltr">
+                                THE IMAD EDIT
+                            </p>
+                            <h2 id="menu-title">اختاروا ما يشبهكم.</h2>
+                        </div>
+                        <button
+                            type="button"
+                            className="action menu-close"
+                            aria-label="إغلاق القائمة"
+                            onClick={closeMenu}
+                        >
+                            <X size={22} aria-hidden="true" />
+                        </button>
+                    </div>
+                    <div className="store-menu-scroll">
+                        <form
+                            action="/shop"
+                            method="get"
+                            role="search"
+                            aria-label="البحث في المتجر"
+                            className="menu-search-form"
+                            onSubmit={closeMenu}
+                        >
+                            <label htmlFor="menu-search">ما الذي تبحثون عنه؟</label>
+                            <div>
+                                <input
+                                    id="menu-search"
+                                    name="search"
+                                    type="search"
+                                    placeholder="البحث عن منتج…"
+                                    maxLength={100}
+                                    enterKeyHint="search"
+                                />
+                                <button type="submit" aria-label="عرض نتائج البحث">
+                                    <Search size={20} aria-hidden="true" />
                                 </button>
                             </div>
-
-                            <nav className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-0" dir="rtl">
-                                {NAV_LINKS.map((link, i) => (
-                                    <motion.div
-                                        key={link.href}
-                                        initial={{ opacity: 0, x: -12 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: 0.04 * i }}
-                                    >
-                                        <Link
-                                            href={link.href}
-                                            onClick={() => setMobileOpen(false)}
-                                            className="flex items-center justify-between py-4 border-b border-[#C9A96E]/10 text-[17px] tracking-[0.05em] font-semibold text-[#1A1A2E]/80 hover:text-[#C9A96E] transition-colors group"
-                                        >
-                                            {link.labelAr}
-                                            <span className="text-[#C9A96E]/0 group-hover:text-[#C9A96E] text-lg transition-colors">‹</span>
-                                        </Link>
-                                    </motion.div>
-                                ))}
-                            </nav>
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
+                        </form>
+                        <Link href="/shop" className="menu-shop-all" onClick={closeMenu}>
+                            <span>
+                                <LayoutGrid size={20} aria-hidden="true" />
+                                اكتشفوا كل المنتجات
+                            </span>
+                            <ArrowUpLeft size={20} aria-hidden="true" />
+                        </Link>
+                        <CatalogSectionLinks sections={sections} onClick={closeMenu} />
+                        <nav className="menu-categories" aria-label="فئات المنتجات">
+                            <h3>تسوقوا حسب الفئة</h3>
+                            {categories.map((category) => (
+                                <Link
+                                    href={`/shop?category=${category.slug}`}
+                                    key={category.slug}
+                                    onClick={closeMenu}
+                                >
+                                    <span className="menu-category-icon" aria-hidden="true">
+                                        <ProductPhoto
+                                            images={categoryVisual(category, []).sources}
+                                            name=""
+                                            sizes="42px"
+                                            className="menu-category-photo"
+                                        />
+                                    </span>
+                                    <span>
+                                        {category.nameAr || category.nameFr}{" "}
+                                        <small>({category.publishedCount})</small>
+                                    </span>
+                                    <ArrowUpLeft size={16} aria-hidden="true" />
+                                </Link>
+                            ))}
+                        </nav>
+                        <nav className="menu-practical" aria-label="روابط المساعدة">
+                            <h3>كل التفاصيل، قبل الطلب</h3>
+                            <Link href="/delivery" onClick={closeMenu}>
+                                <Truck size={18} aria-hidden="true" />
+                                التوصيل
+                                <ArrowUpLeft size={16} aria-hidden="true" />
+                            </Link>
+                            <Link href="/returns" onClick={closeMenu}>
+                                <PackageCheck size={18} aria-hidden="true" />
+                                الاستبدال والإرجاع
+                                <ArrowUpLeft size={16} aria-hidden="true" />
+                            </Link>
+                            <Link href="/contact" onClick={closeMenu}>
+                                <MessageCircle size={18} aria-hidden="true" />
+                                تواصلوا معنا
+                                <ArrowUpLeft size={16} aria-hidden="true" />
+                            </Link>
+                            <Link href="/" onClick={closeMenu}>
+                                <House size={18} aria-hidden="true" />
+                                الرئيسية
+                                <ArrowUpLeft size={16} aria-hidden="true" />
+                            </Link>
+                        </nav>
+                    </div>
+                    <div className="store-menu-bottom">
+                        <ShoppingBag size={18} aria-hidden="true" />
+                        <p>
+                            اختاروا. راجعوا. واطلبوا بثقة.
+                            <small>الدفع عند الاستلام · بدون إنشاء حساب</small>
+                        </p>
+                    </div>
+                </dialog>
+            </header>
+            {!path.startsWith("/products/") && !path.startsWith("/checkout") && (
+                <nav className="mobile-dock" aria-label="التنقل السريع">
+                    {dockLinks.map(([href, label, Icon]) => href === "/contact" && whatsappUrl ? (
+                        <a key="whatsapp" className="mobile-dock-whatsapp" href={whatsappUrl}
+                            target="_blank" rel="noopener noreferrer" aria-label="مساعدة عبر واتساب — نافذة جديدة">
+                            <SocialIcon network="WhatsApp" size={20} />
+                            <span>واتساب</span>
+                        </a>
+                    ) : (
+                        <Link
+                            key={String(href)}
+                            href={String(href)}
+                            aria-current={path === href ? "page" : undefined}
+                        >
+                            <Icon size={20} aria-hidden="true" />
+                            <span>{String(label)}</span>
+                        </Link>
+                    ))}
+                    <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-controls="store-cart"
+                        onClick={() => useCartStore.getState().openCart()}
+                        aria-label={`فتح السلة، ${count} قطعة`}
+                    >
+                        <span className="dock-cart-icon">
+                            <ShoppingBag size={20} aria-hidden="true" />
+                            {count > 0 && <span className="dock-count">{count}</span>}
+                        </span>
+                        <span>السلة</span>
+                    </button>
+                </nav>
+            )}
         </>
     );
 }

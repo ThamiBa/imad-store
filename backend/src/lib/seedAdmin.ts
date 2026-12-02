@@ -1,83 +1,49 @@
-import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@imad-store.ma";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "Admin123456!";
-
-/** Ensures the admin user exists with a valid bcrypt hash. Safe to call on every boot. */
+/** Never auto-create or reset admin credentials on startup. */
 async function ensureAdminExists(): Promise<void> {
-    try {
-        const admin = await prisma.user.findFirst({ where: { role: "ADMIN" } });
-
-        if (!admin) {
-            console.log("⚙️  No admin found — seeding default admin...");
-            const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
-            await prisma.user.create({
-                data: {
-                    email: ADMIN_EMAIL,
-                    passwordHash,
-                    firstName: "System",
-                    lastName: "Admin",
-                    role: "ADMIN",
-                },
-            });
-            console.log(`✅ Admin seeded: ${ADMIN_EMAIL}`);
-            return;
-        }
-
-        // Admin exists — verify the bcrypt hash is correct
-        let hashValid = false;
-        try {
-            if (admin.passwordHash) {
-                hashValid = await bcrypt.compare(ADMIN_PASSWORD, admin.passwordHash);
-            }
-        } catch {
-            hashValid = false;
-        }
-
-        if (!hashValid) {
-            console.log(`⚙️  Admin hash invalid for ${admin.email} — resetting password...`);
-            const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
-            await prisma.user.update({
-                where: { id: admin.id },
-                data: { passwordHash, email: ADMIN_EMAIL },
-            });
-            console.log(`✅ Admin password reset: ${ADMIN_EMAIL}`);
-        } else {
-            console.log(`✅ Admin account OK: ${admin.email}`);
-        }
-    } catch (err) {
-        console.error("⚠️  ensureAdminExists failed (non-fatal):", err);
-    }
+    const count = await prisma.user.count({ where: { role: "ADMIN" } });
+    if (count === 0)
+        console.warn("No admin account exists; provision with a restricted offline operation.");
 }
 
 const REAL_CATEGORIES = [
     { slug: "bags", nameAr: "الحقائب", nameFr: "Sacs", nameEn: "Bags" },
     { slug: "abayas", nameAr: "العبايات", nameFr: "Abayas", nameEn: "Abayas" },
     { slug: "shawls", nameAr: "شيلان", nameFr: "Châles", nameEn: "Shawls" },
-    { slug: "womens-shoes", nameAr: "أحذية نسائية", nameFr: "Chaussures Femme", nameEn: "Women's Shoes" },
-    { slug: "mens-clogs", nameAr: "صابو رجالي", nameFr: "Sabots Homme", nameEn: "Men's Clogs" }
+    {
+        slug: "womens-shoes",
+        nameAr: "أحذية نسائية",
+        nameFr: "Chaussures Femme",
+        nameEn: "Women's Shoes",
+    },
+    { slug: "mens-clogs", nameAr: "صابو رجالي", nameFr: "Sabots Homme", nameEn: "Men's Clogs" },
 ];
 
 /** Ensures at least one category + product exist so checkout never fails on empty DB. */
 async function ensureSampleProducts(clean = false): Promise<void> {
     try {
         if (clean) {
-            console.log("🧹 Clean flag provided. Deleting all products, variants, and categories...");
+            console.log(
+                "🧹 Clean flag provided. Deleting all products, variants, and categories...",
+            );
             await prisma.productVariant.deleteMany({});
             await prisma.product.deleteMany({});
             await prisma.category.deleteMany({});
             console.log("🧹 Cleanup complete.");
         } else {
             // Remove the legacy 'robes' category if it exists and has no products
-            const robes = await prisma.category.findUnique({ where: { slug: "robes" }, include: { products: true } });
+            const robes = await prisma.category.findUnique({
+                where: { slug: "robes" },
+                include: { products: true },
+            });
             if (robes && robes.products.length === 0) {
                 await prisma.category.delete({ where: { id: robes.id } });
             }
         }
 
         console.log("⚙️  Seeding real store categories...");
-        let firstCategoryId = null;
+        let firstCategoryId: string | null = null;
 
         for (const cat of REAL_CATEGORIES) {
             const created = await prisma.category.upsert({
@@ -159,8 +125,17 @@ async function ensureStoreSettings(): Promise<void> {
     }
 }
 
-/** Master seed function — runs on every boot. Fully idempotent. */
+/** Explicit fixture seeding for an isolated test database only. */
 export async function ensureProductionData(clean = false): Promise<void> {
+    const url = new URL(process.env.DATABASE_URL || "postgresql://invalid");
+    if (
+        !["postgres:", "postgresql:"].includes(url.protocol) ||
+        process.env.NODE_ENV !== "test" ||
+        !["localhost", "127.0.0.1"].includes(url.hostname) ||
+        !/^\/imad_ci_[a-f0-9]{16}$/.test(url.pathname) ||
+        clean
+    )
+        throw new Error("Demo seeding is restricted to isolated test databases without cleanup");
     console.log(`🌱 Running production data checks... (clean=${clean})`);
     await ensureAdminExists();
     await ensureSampleProducts(clean);

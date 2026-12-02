@@ -1,0 +1,206 @@
+.quantity-offers,
+.quantity-admin {
+    min-width: 0;
+    border: 1px solid #d8c39c;
+    background: #fbf8f1;
+    border-radius: 16px;
+    padding: 18px;
+    margin-block: 20px;
+}
+.quantity-offers h2 {
+    font-size: 1.1rem;
+    margin: 0 0 8px;
+    color: #5d4527;
+}
+.quantity-offers p,
+.quantity-admin p {
+    font-size: 0.85rem;
+    line-height: 1.7;
+    margin: 8px 0;
+    color: #655a49;
+}
+.quantity-offers .quantity-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+}
+.quantity-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    min-height: 88px;
+    padding: 12px 6px;
+    border: 1px solid #e5d9c1;
+    border-radius: 12px;
+    background: #fffdf8;
+    color: #5d4527;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+}
+.quantity-choice strong {
+    font:
+        600 1.65rem/1.1 "DM Sans",
+        sans-serif;
+}
+.quantity-choice[aria-pressed="true"] {
+    border-color: #937138;
+    box-shadow: inset 0 0 0 1px #937138;
+    background: #f5ecd9;
+}
+.quantity-choice:not(:disabled):hover {
+    border-color: #937138;
+}
+.quantity-choice:focus-visible {
+    outline: 3px solid #937138;
+    outline-offset: 3px;
+}
+.quantity-choice:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.quantity-choice-check {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 6px;
+    visibility: hidden;
+}
+.quantity-choice[aria-pressed="true"] .quantity-choice-check {
+    visibility: visible;
+}
+.quantity-selection-summary {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #e5d9c1;
+}
+.quantity-selection-total {
+    display: block;
+    width: fit-content;
+    font:
+        600 clamp(26px, 5vw, 34px)/1.3 "DM Sans",
+        sans-serif;
+    color: #72511e;
+    font-variant-numeric: tabular-nums;
+}
+.quantity-selection-total span {
+    font-size: 0.5em;
+}
+.quantity-pack-lines {
+    list-style: none;
+    padding: 10px 0;
+    margin: 8px 0;
+    border-block: 1px solid #e5d9c1;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: #655a49;
+}
+.quantity-pack-lines li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.bag-pack-prices {
+    display: block;
+    font-size: 0.8em;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+.quantity-offers .quantity-selection-saving {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: #705019;
+}
+.quantity-selection-saving del {
+    color: #79705f;
+}
+.quantity-offers .quantity-average {
+    text-align: start;
+    font-size: 0.78rem;
+}
+.quantity-selection-summary small {
+    color: #655a49;
+    font-size: 0.75rem;
+}
+.product-purchase-bar .purchase-price {
+    display: block;
+    margin: 0;
+    flex-shrink: 0;
+    font:
+        600 20px/1.3 "DM Sans",
+        sans-serif;
+    color: #72511e;
+    font-variant-numeric: tabular-nums;
+}
+.product-purchase-bar .purchase-price span {
+    display: block;
+    font-size: 10px;
+    line-height: 1.5;
+    font-weight: 400;
+    max-width: 120px;
+    white-space: normal;
+}
+.product-purchase-bar .btn-primary {
+    flex: 1;
+    min-width: 0;
+}
+.quantity-saving,
+.quantity-card-hint {
+    color: #705019;
+}
+.quantity-saving {
+    display: block;
+    font-size: 0.82rem;
+    margin-top: 5px;
+}
+.bag-unit-price del {
+    display: block;
+    font-size: 0.85em;
+    color: #7b7366;
+    margin-bottom: 3px;
+}
+.quantity-card-hint {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    margin: 8px 0;
+}
+.quantity-admin legend {
+    font-weight: 600;
+    padding-inline: 8px;
+}
+.quantity-admin-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-block: 15px;
+    padding-block: 12px;
+    border-bottom: 1px solid #e5d9c1;
+}
+.quantity-admin-row label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+.quantity-admin-row p {
+    grid-column: 1/-1;
+}
+@media (max-width: 600px) {
+    .quantity-admin-row {
+        grid-template-columns: 1fr 1fr;
+    }
+    .quantity-admin-row button {
+        grid-column: 1/-1;
+    }
+    .quantity-offers,
+    .quantity-admin {
+        padding: 12px;
+    }
+}

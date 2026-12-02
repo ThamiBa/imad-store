@@ -1,0 +1,552 @@
+.couture-hero {
+  --couture-ink: var(--brand-primary, #30291f);
+  --couture-gold: var(--brand-accent, #b58a43);
+  position: relative;
+  isolation: isolate;
+  height: var(--couture-height, 76svh);
+  min-height: 340px;
+  max-height: 950px;
+  overflow: clip;
+  background: #ead8b5 url("/images/couture/studio.jpg") center/cover no-repeat;
+  color: var(--couture-ink);
+  margin: 0;
+  width: 100%;
+}
+.couture-preview {
+  --couture-height: 650px;
+  height: 650px;
+}
+.couture-heading {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 24%;
+  right: 24%;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  pointer-events: none;
+}
+.couture-heading p {
+  margin: 0;
+  font-size: clamp(25px, 3vw, 46px);
+  font-family: "Amiri", serif;
+  line-height: 1.35;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.couture-heading > span {
+  height: 1px;
+  flex: 1;
+  background: var(--couture-gold);
+}
+.couture-wordmark {
+  position: absolute;
+  z-index: 0;
+  top: 7%;
+  left: 4%;
+  right: 4%;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  text-transform: uppercase;
+  color: var(--couture-gold);
+  text-align: center;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  font-size: clamp(70px, 11vw, 190px);
+  overflow: hidden;
+  max-height: 2em;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0.78;
+}
+.couture-wordmark bdi {
+  display: block;
+}
+.couture-stage {
+  position: absolute;
+  inset: 18% 0 0;
+  touch-action: pan-y;
+  direction: ltr;
+}
+.couture-figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  width: 36%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) scale(0.8);
+  transform-origin: center bottom;
+  transition:
+    transform 950ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    opacity 650ms ease;
+  z-index: 0;
+}
+.couture-figure[data-slot="0"] {
+  transform: translateX(-50%);
+  opacity: 1;
+  z-index: 3;
+  pointer-events: auto;
+}
+.couture-figure[data-slot="-1"] {
+  transform: translateX(-116%) scale(0.95);
+  opacity: 1;
+  z-index: 2;
+  pointer-events: auto;
+}
+.couture-figure[data-slot="1"] {
+  transform: translateX(16%) scale(0.95);
+  opacity: 1;
+  z-index: 1;
+  pointer-events: auto;
+}
+.couture-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.couture-product-image {
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.couture-figure:not(.has-dedicated-photo) .couture-photo {
+  overflow: hidden;
+  border-radius: 8px;
+}
+/* Catalogue images are contained rectangles, not full-height cutouts. Keep
+   their bottom inside the visible hero even when the cutout stage is taller. */
+.couture-figure:not(.has-dedicated-photo) {
+  top: 0;
+  bottom: auto;
+  height: min(100%, calc(min(var(--couture-height, 76svh), 950px) * 0.87));
+}
+.couture-figure:not(.has-dedicated-photo) .couture-product-image {
+  object-position: center top;
+}
+.couture-select {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+.couture-info {
+  position: absolute;
+  z-index: 5;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 380px;
+  max-width: calc(100% - 32px);
+  color: var(--couture-ink);
+  text-align: center;
+  background: rgba(252, 248, 236, 0.94);
+  border: 1px solid #bd9c6459;
+  box-shadow: 0 5px 20px #30291f12;
+  backdrop-filter: blur(14px);
+  border-radius: 9px;
+  padding: 10px;
+}
+.couture-product-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  animation: couture-caption 550ms ease both;
+}
+.couture-info h1 {
+  grid-column: 1 / -1;
+  font-family: "Amiri", serif;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.18;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  text-align: center;
+}
+.couture-price-row {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  direction: ltr;
+  flex-wrap: wrap;
+}
+.couture-price-row strong {
+  font-family: "Tajawal", Arial, sans-serif;
+  color: var(--couture-ink);
+  font-size: 26px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.couture-price-row del {
+  font-size: 14px;
+  color: #6b5c46;
+}
+.couture-colors {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  min-height: 22px;
+  flex-wrap: wrap;
+}
+.couture-swatch {
+  width: 17px;
+  height: 17px;
+  border: 1px solid #fcfaf6;
+  outline: 1px solid #756247;
+  border-radius: 50%;
+  display: block;
+}
+.couture-colors-label {
+  font-size: 12px;
+  color: #5d4b32;
+}
+.couture-color-name {
+  border: 1px solid #e8dab8;
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 2px 5px;
+  max-width: 85px;
+  overflow-wrap: anywhere;
+}
+.couture-more-colors {
+  font-size: 13px;
+}
+.couture-discover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+  min-height: 44px;
+  border: 1px solid #b58a43;
+  border-radius: 6px;
+  background: #e2c17e;
+  color: #30291f;
+  padding: 10px 14px;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.couture-discover:hover {
+  filter: brightness(1.15);
+}
+.couture-discover:focus-visible,
+.couture-controls button:focus-visible,
+.couture-dots button:focus-visible {
+  outline: 2px solid #30291f;
+  outline-offset: 3px;
+}
+.couture-footer {
+  position: absolute;
+  z-index: 6;
+  bottom: 8px;
+  left: 4%;
+  right: 4%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  gap: 24px;
+}
+.couture-dots {
+  display: flex;
+  direction: ltr;
+  gap: 4px;
+}
+.couture-dots button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.couture-dots span {
+  display: block;
+  height: 2px;
+  width: 16px;
+  background: #725a37;
+}
+.couture-dots button[aria-pressed="true"] span {
+  background: var(--couture-ink);
+  height: 4px;
+  width: 32px;
+}
+.couture-swipe-hint {
+  display: none;
+}
+.couture-collection {
+  position: absolute;
+  right: 0;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--couture-ink);
+}
+.couture-controls {
+  position: absolute;
+  z-index: 7;
+  bottom: 8px;
+  left: 12px;
+  display: flex;
+  gap: 5px;
+}
+.couture-controls button {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  background: var(--couture-ink);
+  color: #fff8e9;
+  border: 0;
+  cursor: pointer;
+}
+.couture-minimal .couture-controls {
+  top: 12px;
+  bottom: auto;
+  opacity: 0;
+  pointer-events: none;
+}
+.couture-minimal .couture-controls:focus-within,
+.couture-minimal[data-interacting="true"] .couture-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+.couture-minimal .couture-controls button:first-child,
+.couture-minimal .couture-controls button:last-child {
+  display: none;
+}
+@keyframes couture-caption {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 700px) {
+  .couture-preview {
+    --couture-height: 640px;
+    height: 640px;
+  }
+  .couture-heading {
+    top: 10px;
+    left: 8%;
+    right: 8%;
+    gap: 20px;
+  }
+  .couture-heading p {
+    font-size: 30px;
+  }
+  .couture-wordmark {
+    top: 10%;
+    left: 2%;
+    right: 2%;
+    font-size: 13.6vw;
+    letter-spacing: -0.06em;
+  }
+  .couture-stage {
+    top: 23%;
+    bottom: 17%;
+  }
+  .couture-figure {
+    width: 48%;
+  }
+  .couture-figure[data-slot="-1"] {
+    transform: translateX(-112%) scale(0.95);
+  }
+  .couture-figure[data-slot="1"] {
+    transform: translateX(12%) scale(0.95);
+  }
+  .couture-info {
+    width: 294px;
+    bottom: 66px;
+    padding: 9px;
+  }
+  .couture-info h1 {
+    font-size: 24px;
+    margin-bottom: 0;
+  }
+  .couture-price-row strong {
+    font-size: 21px;
+  }
+  .couture-colors {
+    margin: 0;
+    gap: 6px;
+  }
+  .couture-colors-label {
+    font-size: 11px;
+  }
+  .couture-swatch {
+    width: 16px;
+    height: 16px;
+  }
+  .couture-discover {
+    font-size: 16px;
+    padding: 9px;
+    min-height: 44px;
+  }
+  .couture-collection {
+    display: none;
+  }
+  .couture-footer {
+    bottom: 4px;
+    flex-direction: column;
+    gap: 0;
+  }
+  .couture-swipe-hint {
+    display: block;
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .couture-dots {
+    gap: 4px;
+  }
+  .couture-dots button {
+    width: 44px;
+    height: 44px;
+  }
+  .couture-hero[data-count="1"] .couture-figure {
+    width: 60%;
+  }
+  .couture-hero[data-count="2"] .couture-figure[data-slot="-1"] {
+    transform: translateX(-115%) scale(0.95);
+  }
+}
+@media (max-height: 700px) {
+  .couture-heading p {
+    font-size: 26px;
+  }
+  .couture-heading {
+    top: 4px;
+  }
+  .couture-stage {
+    top: 20%;
+  }
+  .couture-info {
+    bottom: 64px;
+    padding: 8px;
+    width: 310px;
+  }
+  .couture-info h1 {
+    font-size: 23px;
+  }
+  .couture-price-row strong {
+    font-size: 20px;
+  }
+  .couture-colors {
+    margin: 0;
+  }
+  .couture-swatch {
+    height: 18px;
+    width: 18px;
+  }
+  .couture-discover {
+    font-size: 16px;
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .couture-figure,
+  .couture-product-info {
+    transition: none;
+    animation: none;
+  }
+}
+/* Narrow original silhouettes stay close without stretching their garments. */
+@media (min-width: 701px) {
+  .couture-stage {
+    top: 13%;
+  }
+  .couture-figure[data-slot="-1"] {
+    transform: translateX(-96%) scale(0.97);
+  }
+  .couture-figure[data-slot="1"] {
+    transform: translateX(-4%) scale(0.97);
+  }
+}
+.couture-figure.has-dedicated-photo .couture-product-image {
+  width: auto !important;
+  height: 100% !important;
+  max-width: none !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%);
+  object-fit: contain;
+}
+/* A closer editorial crop fills wide screens without stretching silhouettes.
+   Keep the compact, full-height arrangement on phones and tablets. */
+@media (min-width: 1024px) {
+  .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-stage {
+    bottom: auto;
+    height: max(85%, 68vw);
+  }
+  .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-figure[data-slot="-1"] {
+    transform: translateX(-136%) scale(0.98);
+  }
+  .couture-hero:not([data-count="1"]):not([data-count="2"]) .couture-figure[data-slot="1"] {
+    transform: translateX(36%) scale(0.98);
+  }
+}
+@media (max-width: 700px) {
+  .couture-stage {
+    top: 18%;
+    bottom: 0;
+  }
+  .couture-figure[data-slot="-1"] {
+    transform: translateX(-100%) scale(0.95);
+  }
+  .couture-figure[data-slot="1"] {
+    transform: translateX(0%) scale(0.95);
+  }
+}
+.couture-controls button {
+  color: var(--brand-on-primary, #fff8e9);
+}
+.couture-info .hero-copy {
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  background: transparent;
+  display: block;
+}
+.couture-info .hero-copy h1 {
+  font-size: 28px;
+  color: var(--couture-ink);
+}
+.couture-info .hero-description {
+  font-size: 14px;
+  color: var(--couture-ink);
+}
+.couture-info .hero-eyebrow {
+  display: none;
+}
+.couture-info .hero-actions {
+  margin-top: 12px;
+  justify-content: center;
+}

@@ -1,20 +1,21 @@
-// Imad Store — Prisma Schema for MongoDB Atlas (free tier)
+// Imad Store — PostgreSQL. Legacy 24-hex commerce identifiers remain stable.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mongodb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
-// MongoDB supports Prisma enums natively
+// Database constraints are installed by versioned SQL migrations.
 
 enum UserRole {
   CUSTOMER
   ADMIN
+  STAFF
 }
 
 enum ProductStatus {
@@ -46,27 +47,84 @@ enum PaymentStatus {
 // ─── User ───────────────────────────────────────────────────────────────────
 
 model User {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  id           String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
   email        String   @unique
   passwordHash String
   firstName    String
   lastName     String
   phone        String?
   role         UserRole @default(CUSTOMER)
+  permissions  String[] @default([])
+  isActive     Boolean  @default(true)
+  authVersion  Int      @default(0)
+  mustSetPassword Boolean @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   addresses     Address[]
   orders        Order[]
   refreshTokens RefreshToken[]
+  passwordResets PasswordReset[]
+  adminMfa      AdminMfa?
 
   @@map("users")
 }
 
+model AdminMfa {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretCiphertext String?
+  enabledAt DateTime?
+  pendingCiphertext String?
+  pendingExpiresAt DateTime?
+  setupId String?
+  recoveryHashes String[] @default([])
+  pendingRecoveryHashes String[] @default([])
+  lastUsedStep BigInt?
+  failedAttempts Int @default(0)
+  lockedUntil DateTime?
+  updatedAt DateTime @updatedAt
+  @@map("admin_mfa")
+}
+
+model PasswordReset {
+  tokenHash String @id
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authVersion Int
+  expiresAt DateTime
+  requestedAt DateTime @default(now())
+  mailCiphertext String?
+  mailState String @default("PENDING")
+  claimedAt DateTime?
+  kind String @default("RESET")
+  @@map("password_resets")
+}
+
+model GmailConfig {
+  id String @id @default("gmail")
+  enabled Boolean @default(false)
+  gmailUser String
+  port Int @default(465)
+  passwordCiphertext String?
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt
+  @@map("gmail_config")
+}
+
+model AccessEvent {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  actorId String
+  targetId String?
+  action String
+  createdAt DateTime @default(now())
+  @@map("access_events")
+}
+
 model RefreshToken {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
   token     String   @unique
-  userId    String   @db.ObjectId
+  userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
@@ -77,8 +135,8 @@ model RefreshToken {
 // ─── Address ────────────────────────────────────────────────────────────────
 
 model Address {
-  id         String  @id @default(auto()) @map("_id") @db.ObjectId
-  userId     String? @db.ObjectId
+  id         String  @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  userId     String?
   user       User?   @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   fullName   String
   phone      String
@@ -94,11 +152,11 @@ model Address {
 }
 
 model AdminNotification {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
   type      String   // "new_order" | "low_stock" | etc.
   title     String
   message   String
-  orderId   String?  @db.ObjectId
+  orderId   String?
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
@@ -108,7 +166,7 @@ model AdminNotification {
 // ─── Category ───────────────────────────────────────────────────────────────
 
 model Category {
-  id       String    @id @default(auto()) @map("_id") @db.ObjectId
+  id       String    @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
   slug     String    @unique
   nameFr   String
   nameAr   String
@@ -122,7 +180,7 @@ model Category {
 // ─── Product ────────────────────────────────────────────────────────────────
 
 model Product {
-  id             String           @id @default(auto()) @map("_id") @db.ObjectId
+  id             String           @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
   slug           String           @unique
   nameFr         String
   nameAr         String
@@ -132,9 +190,14 @@ model Product {
   descriptionEn  String
   price          Float
   compareAtPrice Float?
+  quantityDiscounts Json?
+  recommendationSettings Json?
+  productInformation Json?
+  freeShipping   Boolean @default(false)
   images         String[]         // Native array — no JSON hack needed!
+  colorPhotos    Json?
   status         ProductStatus    @default(DRAFT)
-  categoryId     String           @db.ObjectId
+  categoryId     String
   category       Category         @relation(fields: [categoryId], references: [id])
   variants       ProductVariant[]
   orderItems     OrderItem[]
@@ -147,8 +210,8 @@ model Product {
 }
 
 model ProductVariant {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  productId   String   @db.ObjectId
+  id          String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  productId   String
   product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   color       String
   colorNameFr String
@@ -166,14 +229,29 @@ model ProductVariant {
 // ─── Order ──────────────────────────────────────────────────────────────────
 
 model Order {
-  id                    String        @id @default(auto()) @map("_id") @db.ObjectId
-  userId                String?       @db.ObjectId
+  campaignAttribution Json?
+  campaignAttributionExpiresAt DateTime?
+  @@index([campaignAttributionExpiresAt], map: "orders_campaign_retention")
+  confirmationMethod    String?
+  confirmedAt           DateTime?
+  deletedAt             DateTime?
+  idempotencyKey        String?       @unique
+  orderServiceRequested Boolean?
+  orderServicePolicyVersion String?
+  orderServiceRequestedAt DateTime?
+  aiServiceConsent      Boolean?
+  aiServiceConsentVersion String?
+  aiServiceConsentAt    DateTime?
+  inventoryReserved     Boolean?
+  requestFingerprint    String?
+  id                    String        @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  userId                String?
   user                  User?         @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   // Guest customer info (denormalized so admins can see the order without joining Address)
   customerName          String?
   customerPhone         String?
   customerEmail         String?
-  addressId             String?       @db.ObjectId
+  addressId             String?
   address               Address?      @relation(fields: [addressId], references: [id])
   // Delivery address snapshot (for guest orders where no Address row is required)
   fullName              String?
@@ -191,6 +269,7 @@ model Order {
   notes                 String?
   items                 OrderItem[]
   events                OrderEvent[]
+  carrierIncidentClosures CarrierIncidentClosure[]
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
@@ -200,12 +279,12 @@ model Order {
 }
 
 model OrderItem {
-  id        String         @id @default(auto()) @map("_id") @db.ObjectId
-  orderId   String         @db.ObjectId
+  id        String         @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  orderId   String
   order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId String         @db.ObjectId
+  productId String
   product   Product        @relation(fields: [productId], references: [id])
-  variantId String         @db.ObjectId
+  variantId String
   variant   ProductVariant @relation(fields: [variantId], references: [id])
   quantity  Int
   unitPrice Float
@@ -215,25 +294,94 @@ model OrderItem {
 
 // ─── Order Event (lightweight admin notification log) ────────────────────────
 model OrderEvent {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  orderId   String   @db.ObjectId
+  id        String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  orderId   String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   type      String   // "created" | "status_changed" | "payment_received" | etc.
   message   String
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
+  @@index([orderId, type])
   @@map("order_events")
+}
+
+// Read-only Meta integration. Credentials never leave the server; daily amounts use exact micros.
+model MediaBuyerConnection {
+  id String @id
+  accountId String?
+  accountName String?
+  currency String?
+  timeZone String?
+  tokenCiphertext String?
+  targetCents Int?
+  revision Int @default(1)
+  lastSyncAt DateTime?
+  lastError String?
+  syncLease String?
+  syncLockedUntil DateTime?
+  updatedAt DateTime @updatedAt
+  @@map("media_buyer_connection")
+}
+
+model MetaAd {
+  accountId String
+  adId String
+  campaignId String
+  campaignName String
+  adsetId String
+  adsetName String
+  adName String
+  updatedAt DateTime @updatedAt
+  spend MetaDailySpend[]
+  @@id([accountId, adId])
+  @@index([accountId, campaignId, adsetId])
+  @@map("meta_ads")
+}
+
+model MetaDailySpend {
+  accountId String
+  adId String
+  date DateTime @db.Date
+  spendMicros BigInt
+  currency String
+  timeZone String
+  ad MetaAd @relation(fields: [accountId, adId], references: [accountId, adId], onDelete: Restrict, map: "meta_daily_spend_ad_fkey")
+  @@id([accountId, adId, date])
+  @@index([accountId, date])
+  @@map("meta_daily_spend")
+}
+
+model MetaSyncDay {
+  accountId String
+  date DateTime @db.Date
+  currency String
+  timeZone String
+  syncedAt DateTime
+  @@id([accountId, date])
+  @@map("meta_sync_days")
 }
 
 // ─── Store Settings ─────────────────────────────────────────────────────────
 
 model StoreSettings {
-  id              String  @id @map("_id")
+  id              String  @id
   whatsappPhone   String  @default("212XXXXXXXXX")
+  whatsappUrl     String?
+  instagramUrl    String?
+  facebookUrl     String?
+  tiktokUrl       String?
   shippingCost    Float   @default(30)
   freeShippingMin Float   @default(500)
+  deliveryMaxDays Int?
+  returnWindowDays Int?
+  returnFeePayer String?
   codEnabled      Boolean @default(true)
+  directSiteConfirmation Boolean @default(false)
+  metaPixelEnabled Boolean @default(false)
+  metaPixelId      String?
+  metaPixelMadPerUsd Float?
+  metaDomainVerification String?
 
   @@map("store_settings")
 }
@@ -242,13 +390,311 @@ model StoreSettings {
 // When a customer starts a chat with the bot, we record their phone → chatId
 // so the bridge can DM them order acknowledgments automatically.
 model TelegramCustomer {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
   phone     String   @unique
   chatId    String
+  verifiedAt DateTime?
   firstName String?
   username  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("telegram_customers")
+}
+
+// Durable CRM delivery tracking; one row per source order.
+model DeskcommOutbox {
+  id            String   @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  orderId       String   @unique
+  payload       Json
+  status        String   @default("PENDING")
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+  lockedAt      DateTime?
+  lastError     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@map("deskcomm_outbox")
+}
+
+model DeskcommIntegration {
+  id                String   @id
+  enabled           Boolean  @default(false)
+  orderAssistanceEnabled Boolean?
+  webhookCiphertext String?
+  signingCiphertext String?
+  updatedAt         DateTime @updatedAt
+  @@map("deskcomm_integrations")
+}
+
+// Explicit draft/publication history; public reads never expose a draft.
+model SiteContent {
+  id String @id
+  revision Int @default(0)
+  draft Json
+  published Json
+  previous Json?
+  updatedAt DateTime @updatedAt
+  publishedAt DateTime?
+  @@map("site_content")
+}
+
+// One immutable receipt per signed CRM delivery; no customer payload retained.
+model DeskcommStatusReceipt {
+  id          String   @id
+  orderId     String
+  leadId      String
+  fingerprint String
+  changed     Boolean
+  createdAt   DateTime @default(now())
+  @@map("deskcomm_status_receipts")
+}
+
+// Immutable deployment identity. Each company has its own database and secrets.
+model StoreInstallation {
+  id String @id
+  storeId String
+  initialized Boolean @default(false)
+  companyId String?
+  createdAt DateTime @default(now())
+  @@map("store_installation")
+}
+
+// Encrypted per-installation callback configuration; never returned with its secret.
+model DeskcommConnection {
+  id String @id
+  ciphertext String
+  updatedAt DateTime @updatedAt
+  @@map("deskcomm_connection")
+}
+
+// Opt-in carrier configuration. Credentials are encrypted; activation never backfills orders.
+model OlivraisonIntegration {
+  id String @id
+  enabled Boolean @default(false)
+  credentials String?
+  pickupAddress Json?
+  cityMapping Json?
+  autoPickup Boolean @default(true)
+  activatedAt DateTime?
+  nextRequestAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("olivraison_integration")
+}
+
+// The source order ID is the database primary key: duplicate enqueue is impossible.
+model OlivraisonShipment {
+  id String @id
+  incidentVersion Int @default(0)
+  trackingId String?
+  carrierStatus String?
+  lastSyncedAt DateTime?
+  state String @default("QUEUED")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  leaseToken String?
+  lockedUntil DateTime @default(now())
+  lastError String?
+  stickerUrl String?
+  slipUrl String?
+  pickupAttempted Boolean @default(false)
+  approvedAt DateTime?
+  approvedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("olivraison_shipments")
+}
+
+// Administrative acknowledgement only. Never changes a parcel, payment or inventory.
+model CarrierIncidentClosure {
+  id            String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  orderId       String
+  order         Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fingerprint   String
+  trackingId    String
+  shipmentState String
+  carrierStatus String?
+  incidentError String?
+  incidentVersion Int
+  reason        String
+  closedById    String
+  closedByName  String
+  closedAt      DateTime @default(now())
+  @@unique([orderId, fingerprint])
+  @@index([orderId, closedAt])
+  @@map("carrier_incident_closures")
+}
+
+// First-party analytics; ephemeral and scoped to one installation, without customer PII.
+model StoreAnalytics {
+  id String @id
+  scope String
+  session String
+  kind String
+  page String?
+  test Boolean
+  at DateTime
+  productId String?
+  productName String?
+  stage String?
+  stageRank Int?
+  expiresAt DateTime
+  @@index([scope, test, at], map: "scope_period")
+  @@index([scope, session, kind], map: "scope_session")
+  @@index([expiresAt], map: "analytics_retention")
+  @@map("store_analytics")
+}
+
+// Immutable in-store receipts; use the shared variant stock, never the shipping order pipeline.
+model PosSale {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  idempotencyKey String @unique
+  requestFingerprint String
+  cashierId String
+  cashierName String
+  paymentMethod String
+  totalCents Int
+  savingsCents Int
+  receivedCents Int
+  changeCents Int
+  createdAt DateTime @default(now())
+  adjustments PosAdjustment[] @relation("SaleAdjustments")
+  items PosSaleItem[]
+  cashSessionId String?
+  cashSession PosCashSession? @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  @@index([cashSessionId])
+  @@index([cashierId, createdAt])
+  @@index([createdAt])
+  @@map("pos_sales")
+}
+
+// Snapshot identifiers intentionally have no mutable catalogue relation: receipts survive edits.
+model PosSaleItem {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  saleId String
+  sale PosSale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  position Int
+  productId String
+  variantId String
+  sku String
+  nameFr String
+  nameAr String
+  colorFr String
+  colorAr String
+  size String?
+  quantity Int
+  unitPriceCents Int
+  totalCents Int
+  @@unique([saleId, position])
+  @@map("pos_sale_items")
+}
+
+// Per-cashier registers opt into session tracking without reassigning old receipts.
+model PosCashRegister {
+  cashierId String @id
+  activeSessionId String? @unique
+  activeSession PosCashSession? @relation("ActiveCashSession", fields: [activeSessionId], references: [id], onDelete: Restrict)
+  @@map("pos_cash_registers")
+}
+model PosCashSession {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  openKey String @unique
+  requestFingerprint String
+  cashierId String
+  cashierName String
+  openingCents Int
+  openedAt DateTime @default(now())
+  activeFor PosCashRegister? @relation("ActiveCashSession")
+  adjustments PosAdjustment[]
+  sales PosSale[]
+  closing PosCashClosing?
+  @@index([cashierId, openedAt])
+  @@map("pos_cash_sessions")
+}
+// Append-only closing snapshot; never rewrites sales, payment status or inventory.
+model PosCashClosing {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  sessionId String @unique
+  session PosCashSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  closeKey String @unique
+  requestFingerprint String
+  countedCents Int
+  cashCents BigInt
+  cardCents BigInt
+  cashCount Int
+  cardCount Int
+  adjustmentCents BigInt @default(0)
+  cardAdjustmentCents BigInt @default(0)
+  adjustmentCount Int @default(0)
+  expectedCents BigInt
+  differenceCents BigInt
+  note String
+  closedAt DateTime @default(now())
+  @@map("pos_cash_closings")
+}
+
+// Immutable return/exchange ledger. Source is an original ticket or a replacement receipt.
+model PosAdjustment {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  idempotencyKey String @unique
+  requestFingerprint String
+  rootSaleId String
+  rootSale PosSale @relation("SaleAdjustments", fields: [rootSaleId], references: [id], onDelete: Restrict)
+  sourceSaleId String?
+  sourceAdjustmentId String?
+  sourceAdjustment PosAdjustment? @relation("ExchangeSource", fields: [sourceAdjustmentId], references: [id], onDelete: Restrict)
+  subsequent PosAdjustment[] @relation("ExchangeSource")
+  cashierId String
+  cashierName String
+  cashSessionId String
+  cashSession PosCashSession @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  returnCents Int
+  replacementCents Int
+  netCents Int
+  paymentMethod String
+  receivedCents Int
+  changeCents Int
+  note String
+  createdAt DateTime @default(now())
+  items PosAdjustmentItem[]
+  @@index([rootSaleId])
+  @@index([sourceSaleId])
+  @@index([sourceAdjustmentId])
+  @@index([cashSessionId])
+  @@index([cashierId, createdAt])
+  @@map("pos_adjustments")
+}
+model PosAdjustmentItem {
+  id String @id @default(dbgenerated("substr(replace(gen_random_uuid()::text, '-', ''), 1, 24)"))
+  adjustmentId String
+  adjustment PosAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
+  position Int
+  kind String
+  sourceItemId String?
+  restock Boolean?
+  productId String
+  variantId String
+  sku String
+  nameFr String
+  nameAr String
+  colorFr String
+  colorAr String
+  size String?
+  quantity Int
+  unitPriceCents Int
+  totalCents Int
+  @@unique([adjustmentId, position])
+  @@index([sourceItemId])
+  @@map("pos_adjustment_items")
+}
+
+// Public merchant identity, independent from commercial and integration settings.
+model StoreBranding {
+  id String @id
+  revision Int @default(0)
+  data Json
+  updatedAt DateTime @updatedAt
+  @@map("store_branding")
 }

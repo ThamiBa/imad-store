@@ -1,265 +1,473 @@
-"use client";
-
-import { useState, useEffect, Suspense } from "react";
-import Image from "next/image";
+import { publicBranding } from "@/lib/server-api";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { ShoppingBag, Heart, Search } from "lucide-react";
-import { useCartStore } from "@/store/cart.store";
-import { ProductVariant } from "@/lib/api";
-
-/* ── Product interface ─────────────────────────────────────── */
-interface ShopProduct {
-    id: string;
-    slug: string;
-    nameFr: string;
-    nameAr: string;
-    nameEn: string;
-    price: number;
-    compareAt: number | null;
-    category: string;
-    img1: string;
-    img2: string;
-    colors: { hex: string; label: string }[];
+import type { Metadata } from "next";
+import { publicProducts, publicCategories, requestSiteOrigin } from "@/lib/server-api";
+import { collectionShareMetadata, storefrontShareMetadata } from "@/lib/share-metadata";
+import { ArrowUpLeft, Check, ChevronDown, LayoutGrid, Search, X } from "lucide-react";
+import { CatalogFilters } from "@/components/store/CatalogFilters";
+import { ProductCard } from "@/components/store/ProductCard";
+import { CatalogSectionLinks } from "@/components/store/CatalogSectionLinks";
+import { ProductPhoto } from "@/components/store/ProductPhoto";
+import { categoryImageSources } from "@/components/store/category-visuals";
+import { availableCatalogSections, publishedCategories } from "@/lib/catalog-navigation";
+import { orderedSizes, sizeKey, sizeLabel, distinctColorLabels } from "@/lib/product-presentation";
+import { catalogSectionKeys, catalogSections } from "@imad-store/shared";
+export const dynamic = "force-dynamic";
+export async function generateMetadata({ searchParams }: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+    const brand = await publicBranding();
+    const raw = await searchParams;
+    const origin = await requestSiteOrigin();
+    if (typeof raw.category === "string") {
+        const category = publishedCategories(await publicCategories()).find((entry) => entry.slug === raw.category);
+        if (category) return collectionShareMetadata(category, origin, brand);
+    }
+    return storefrontShareMetadata("shop", origin, brand);
 }
-
-/* ── Mock data ─────────────────────────────────────────────── */
-const ALL_PRODUCTS: ShopProduct[] = [
-    { id: "sac-cuir-luxe", slug: "sac-cuir-luxe", nameFr: "Sac en Cuir Luxe", nameAr: "حقيبة جلدية فاخرة", nameEn: "Luxury Leather Bag", price: 1200, compareAt: 1500, category: "bags", img1: "/images/cat-abayas.png", img2: "/images/hero-1.png", colors: [{ hex: "#000000", label: "أسود" }, { hex: "#C9A96E", label: "ذهب" }] },
-    { id: "abaya-velours", slug: "abaya-velours", nameFr: "Abaya Velours Royal", nameAr: "عباية مخملية ملكية", nameEn: "Royal Velvet Abaya", price: 850, compareAt: 1100, category: "abayas", img1: "/images/cat-abayas.png", img2: "/images/hero-2.png", colors: [{ hex: "#800020", label: "عنابي" }] },
-    { id: "chale-soie", slug: "chale-soie", nameFr: "Châle en Soie", nameAr: "شال حريري", nameEn: "Silk Shawl", price: 350, compareAt: null, category: "shailan", img1: "/images/hero-2.png", img2: "/images/hero-1.png", colors: [{ hex: "#F5F5DC", label: "بيج" }] },
-    { id: "talons-hauts-or", slug: "talons-hauts-or", nameFr: "Talons Hauts Or", nameAr: "حذاء كعب عالي ذهبي", nameEn: "Gold High Heels", price: 590, compareAt: 750, category: "shoes-women", img1: "/images/cat-shoes.png", img2: "/images/hero-1.png", colors: [{ hex: "#FFD700", label: "ذهبي" }] },
-    { id: "pyjama-soie", slug: "pyjama-soie", nameFr: "Pyjama en Soie", nameAr: "بيجامة حريرية", nameEn: "Silk Pajamas", price: 450, compareAt: 600, category: "pyjamas", img1: "/images/hero-1.png", img2: "/images/cat-abayas.png", colors: [{ hex: "#000080", label: "أزرق" }] },
-    { id: "sabots-classiques", slug: "sabots-classiques", nameFr: "Sabots Classiques Homme", nameAr: "سابو رجالي كلاسيك", nameEn: "Classic Men's Sabots", price: 320, compareAt: 450, category: "shoes-men", img1: "/images/cat-shoes.png", img2: "/images/hero-2.png", colors: [{ hex: "#8B4513", label: "بني" }] },
-];
-
-const CATEGORIES = [
-    { slug: "all", labelAr: "الكل" },
-    { slug: "bags", labelAr: "الحقائب" },
-    { slug: "abayas", labelAr: "العبايات" },
-    { slug: "shailan", labelAr: "شيلان" },
-    { slug: "shoes-women", labelAr: "أحذية نسائية" },
-    { slug: "pyjamas", labelAr: "بيجامات" },
-    { slug: "shoes-men", labelAr: "سابو رجالي" },
-];
-
-function ShopContent() {
-    const searchParams = useSearchParams();
-    const selectedCategory = searchParams.get("category") || "all";
-    const [products, setProducts] = useState<ShopProduct[]>(ALL_PRODUCTS);
-    const [hoveredId, setHoveredId] = useState<string | null>(null);
-    const [searchQuery, setSearchQuery] = useState("");
-    const { items: cartItems } = useCartStore();
-
-    useEffect(() => {
-        let filtered = ALL_PRODUCTS;
-        if (selectedCategory !== "all") {
-            filtered = filtered.filter(p => p.category === selectedCategory);
-        }
-        if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase();
-            filtered = filtered.filter(p =>
-                p.nameAr.toLowerCase().includes(q) ||
-                p.nameFr.toLowerCase().includes(q)
-            );
-        }
-        setProducts(filtered);
-    }, [selectedCategory, searchQuery]);
-
-    const addToCart = (product: ShopProduct) => {
-        const color = product.colors[0];
-        const variant: ProductVariant = {
-            id: `${product.id}-${color.hex}`,
-            color: color.hex,
-            colorNameFr: color.label,
-            colorNameAr: color.label,
-            colorNameEn: color.label,
-            size: undefined,
-            stock: 10,
-            sku: `SKU-${product.id}`,
-        };
-        useCartStore.getState().addItem({
-            id: product.id,
-            slug: product.slug,
-            nameFr: product.nameFr,
-            nameAr: product.nameAr,
-            nameEn: product.nameEn,
-            descriptionFr: "",
-            descriptionAr: "",
-            descriptionEn: "",
-            price: product.price,
-            images: [product.img1],
-            status: "active",
-            category: { id: "", slug: product.category, nameFr: "", nameAr: "", nameEn: "" },
-            variants: [],
-        }, variant, 1);
-    };
-
-    return (
-        <div className="min-h-screen bg-[#FDFAF6]" dir="rtl">
-            {/* Header */}
-            <header className="border-b border-[#C9A96E]/20 py-8 mt-24">
-                <div className="max-w-[1300px] mx-auto px-6 md:px-12 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div>
-                        <p className="text-[#C9A96E] text-[10px] tracking-[0.3em] uppercase mb-2">المتجر</p>
-                        <h1 className="font-light text-[#1A1A2E] tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "clamp(1.8rem, 4vw, 2.8rem)" }}>
-                            {selectedCategory === "all" ? "كل المنتجات" : CATEGORIES.find(c => c.slug === selectedCategory)?.labelAr}
-                        </h1>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        {/* Search */}
-                        <div className="relative">
-                            <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="ابحثي عن منتج..."
-                                className="bg-white border border-[#C9A96E]/20 px-4 py-2.5 pe-10 text-sm text-[#1A1A2E] outline-none focus:border-[#C9A96E] rounded-lg w-64"
-                            />
-                            <Search size={16} className="absolute top-1/2 -translate-y-1/2 end-3 text-[#9B8E82] pointer-events-none" />
-                        </div>
-
-                        {/* Cart count */}
-                        <Link href="/cart" className="relative">
-                            <ShoppingBag size={20} />
-                            {cartItems.length > 0 && (
-                                <span className="absolute -top-2 -right-2 bg-[#C9A96E] text-white text-[8px] rounded-full w-5 h-5 flex items-center justify-center">
-                                    {cartItems.reduce((sum, item) => sum + item.quantity, 0)}
-                                </span>
-                            )}
-                        </Link>
-                    </div>
-                </div>
-            </header>
-
-            {/* Category filter */}
-            <nav className="my-8 px-6 md:px-12 max-w-[1300px] mx-auto flex overflow-x-auto gap-3">
-                {CATEGORIES.map((cat) => (
-                    <Link
-                        key={cat.slug}
-                        href={`/shop?category=${cat.slug}`}
-                        className={`px-5 py-2.5 rounded-full text-[10px] tracking-[0.15em] uppercase font-bold whitespace-nowrap transition-all duration-300 ${
-                            cat.slug === selectedCategory
-                                ? "bg-[#1A1A2E] text-white"
-                                : "bg-white text-[#1A1A2E] hover:bg-[#C9A96E] hover:text-white border border-[#C9A96E]/20"
-                        }`}
-                    >
-                        {cat.labelAr}
-                    </Link>
-                ))}
-            </nav>
-
-            {/* Products grid */}
-            <main className="px-6 md:px-12 py-8">
-                <div className="max-w-[1300px] mx-auto">
-                    <div className="flex items-center justify-between mb-6">
-                        <p className="text-[10px] text-[#9B8E82] tracking-widest uppercase">
-                            {products.length} منتج
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {products.length > 0 ? (
-                            products.map((product) => {
-                                const discount = product.compareAt
-                                    ? Math.round((1 - product.price / product.compareAt) * 100)
-                                    : 0;
-                                return (
-                                    <div
-                                        key={product.id}
-                                        className="group relative bg-white shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden"
-                                        onMouseEnter={() => setHoveredId(product.id)}
-                                        onMouseLeave={() => setHoveredId(null)}
-                                    >
-                                        {/* Image */}
-                                        <Link href={`/products/${product.slug}`} className="block relative aspect-[3/4] overflow-hidden bg-[#F5EDE0]">
-                                            <Image
-                                                src={product.img1}
-                                                alt={product.nameAr}
-                                                fill
-                                                className={`object-cover transition-opacity duration-700 ${hoveredId === product.id ? "opacity-0" : "opacity-100"}`}
-                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                                            />
-                                            <Image
-                                                src={product.img2}
-                                                alt={product.nameAr}
-                                                fill
-                                                className={`object-cover transition-opacity duration-700 ${hoveredId === product.id ? "opacity-100" : "opacity-0"}`}
-                                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                                            />
-                                            {discount > 0 && (
-                                                <span className="absolute top-3 left-3 bg-[#1A1A2E] text-[#C9A96E] text-[9px] tracking-[0.2em] uppercase px-3 py-1.5 font-medium">
-                                                    -{discount}%
-                                                </span>
-                                            )}
-
-                                            {/* Wishlist */}
-                                            <button className="absolute top-3 right-3 w-8 h-8 bg-white/85 backdrop-blur flex items-center justify-center hover:bg-[#C9A96E] transition-all opacity-0 group-hover:opacity-100">
-                                                <Heart size={14} strokeWidth={1.5} />
-                                            </button>
-                                        </Link>
-
-                                        {/* Info */}
-                                        <div className="p-5">
-                                            <Link href={`/products/${product.slug}`}>
-                                                <h3 className="font-light text-[#1A1A2E] text-lg mb-2 hover:text-[#C9A96E] transition-colors line-clamp-1" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                                                    {product.nameAr}
-                                                </h3>
-                                            </Link>
-                                            <div className="flex items-center gap-2 mb-3">
-                                                {product.colors.slice(0, 3).map((c, i) => (
-                                                    <span
-                                                        key={i}
-                                                        className="w-3 h-3 rounded-full border border-[#C9A96E]/20"
-                                                        style={{ background: c.hex }}
-                                                        title={c.label}
-                                                    />
-                                                ))}
-                                            </div>
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-2">
-                                                    {product.compareAt && (
-                                                        <span className="text-[#9B8E82] text-xs line-through">
-                                                            {product.compareAt.toLocaleString()} م.د
-                                                        </span>
-                                                    )}
-                                                    <span className="text-[#1A1A2E] font-semibold">
-                                                        {product.price.toLocaleString()} م.د
-                                                    </span>
-                                                </div>
-                                                <button
-                                                    onClick={() => addToCart(product)}
-                                                    className="text-[#1A1A2E] hover:text-[#C9A96E] transition-colors"
-                                                    aria-label="أضف إلى السلة"
-                                                >
-                                                    <ShoppingBag size={16} strokeWidth={1.5} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        ) : (
-                            <div className="col-span-full text-center py-20">
-                                <p className="text-[#9B8E82] text-sm">لا توجد منتجات في هذه الفئة</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </main>
-        </div>
+const filterKeys = ["search", "category", "section", "sort", "minPrice", "maxPrice", "availability", "size", "color"] as const;
+const sortLabels: Record<string, string> = {
+    newest: "الأحدث",
+    "price-asc": "السعر: من الأقل",
+    "price-desc": "السعر: من الأعلى",
+    name: "الاسم",
+};
+export default async function ShopPage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+    const brand = await publicBranding();
+    const raw = await searchParams;
+    const value = (key: string) => (typeof raw[key] === "string" ? (raw[key] as string) : "");
+    const params: Record<string, string | number> = { limit: 12, includeFilters: "1" };
+    for (const key of filterKeys) if (value(key)) params[key] = value(key);
+    const page = Number(value("page") || 1);
+    params.page = Number.isSafeInteger(page) && page > 0 && page <= 100000 ? page : 1;
+    const categories = await publicCategories();
+    const sectionKey = catalogSectionKeys.find((key) => key === value("section"));
+    const section = sectionKey ? catalogSections[sectionKey] : undefined;
+    const sectionCategories = publishedCategories(categories).filter(
+        (category) => !section || section.categorySlugs.includes(category.slug),
     );
-}
-
-export default function ShopPage() {
+    let result: Awaited<ReturnType<typeof publicProducts>> | null = null;
+    let invalid = Array.isArray(raw.size) || Array.isArray(raw.section) || Array.isArray(raw.color);
+    try {
+        if (!invalid) result = await publicProducts(params);
+    } catch (error) {
+        // Keep rejected filters editable without presenting unrelated products as matches.
+        // An upstream outage must still reach the error boundary.
+        if (error instanceof Error && error.message.endsWith("(400)")) {
+            invalid = true;
+        } else throw error;
+    }
+    const missingPage = Boolean(result && result.total > 0 && result.page > result.totalPages);
+    const queryLink = (changes: Record<string, string | number | null> = {}) => {
+        const query = new URLSearchParams();
+        for (const key of filterKeys) if (value(key)) query.set(key, value(key));
+        for (const [key, v] of Object.entries(changes)) {
+            if (v === null || v === "") query.delete(key);
+            else query.set(key, String(v));
+        }
+        return `/shop${query.size ? `?${query}` : ""}`;
+    };
+    const category = categories.find((c) => c.slug === value("category"));
+    const categoryTitle = category?.nameAr || category?.nameFr;
+    const collectionImages = category ? categoryImageSources(category, []) : [];
+    const scope = new URLSearchParams(category ? { category: category.slug } : {});
+    if (sectionKey) scope.set("section", sectionKey);
+    const clearFiltersHref = scope.size ? `/shop?${scope}` : "/shop";
+    const active = filterKeys.filter(
+        (key) =>
+            value(key) &&
+            !(category && key === "category") &&
+            !(sectionKey && key === "section") &&
+            !(key === "sort" && value(key) === "newest") &&
+            !(key === "availability" && value(key) === "all"),
+    );
+    const sort = value("sort") || "newest";
+    const selectedColor = value("color");
+    const colors = distinctColorLabels(result?.filterOptions?.colors ?? []);
+    const colorLabel = colors.find((color) => color.value === selectedColor ||
+        (color.value.startsWith("group:") && color.value.slice(6).split(",").includes(selectedColor.toLowerCase())))?.label;
+    const resultAnchor = category ? "#catalog-results" : "";
+    const chipLabel = (key: (typeof filterKeys)[number]) =>
+        ({
+            search: `بحث: ${value(key)}`,
+            category: category?.nameAr || category?.nameFr || value(key),
+            section: section?.nameAr || value(key),
+            minPrice: `من ${value(key)} MAD`,
+            maxPrice: `حتى ${value(key)} MAD`,
+            availability: "المتوفر فقط",
+            sort: sortLabels[value(key)] || value(key),
+            size: `المقاس: ${sizeLabel(value(key))}`,
+            color: `اللون: ${colorLabel || selectedColor}`,
+        })[key];
+    const suggestedSizes = result?.filterOptions?.sizes;
+    const sizes = suggestedSizes ? orderedSizes(suggestedSizes.map(size => ({ size }))) : [];
     return (
-        <Suspense fallback={
-            <div className="min-h-[70vh] flex items-center justify-center">
-                <p className="text-[#C9A96E] text-[10px] uppercase animate-pulse">جاري التحميل...</p>
+        <section className="page-shell shop-page refined-shop">
+            <nav className="shop-breadcrumb" aria-label="مسار التصفح">
+                <Link href="/">الرئيسية</Link>
+                <span aria-hidden="true">/</span>
+                {categoryTitle ? (
+                    <>
+                        <Link href="/shop">المتجر</Link>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{categoryTitle}</span>
+                    </>
+                ) : (
+                    <span aria-current="page">المتجر</span>
+                )}
+            </nav>
+            {categoryTitle ? (
+                <header className="shop-collection-heading">
+                    <div>
+                        <p className="shop-collection-kicker">مجموعة {brand.name === "IMAD Mode" ? "IMAD" : brand.name}</p>
+                        <h1>{categoryTitle}</h1>
+                        <p>تصفحوا القطع واختاروا ما يناسبكم.</p>
+                    </div>
+                    {collectionImages.length > 0 && (
+                        <span className="shop-collection-photo" aria-hidden="true">
+                            <ProductPhoto
+                                images={collectionImages}
+                                name=""
+                                sizes="(max-width: 767px) 88px, 148px"
+                                eager
+                                thumbnail
+                            />
+                        </span>
+                    )}
+                </header>
+            ) : (
+                <div className="shop-intro">
+                    <div>
+                        <p className="eyebrow">{brand.name === "IMAD Mode" ? "THE IMAD EDIT" : brand.name}</p>
+                        <h1>{section?.nameAr || "اكتشفوا ما يشبهكم."}</h1>
+                        <p>قطع تختارونها بطريقتكم. تصفحوا، قارنوا التفاصيل واختاروا ما يناسبكم.</p>
+                    </div>
+                    <span className="shop-intro-note">
+                        <LayoutGrid size={19} aria-hidden="true" /> مجموعتكم، بتفاصيل أوضح
+                    </span>
+                </div>
+            )}
+            <div className="shop-navigation-rails">
+                <CatalogSectionLinks
+                    sections={availableCatalogSections(categories)}
+                    active={sectionKey}
+                    allHref={queryLink({ section: null, category: null })}
+                    hrefFor={(key) => queryLink({ section: key, category: null })}
+                />
+                <nav className="shop-category-rail" aria-label="تصفح حسب الفئة">
+                    <Link
+                        href={queryLink({ category: null })}
+                        aria-current={!value("category") ? "page" : undefined}
+                    >
+                        <LayoutGrid size={18} aria-hidden="true" />
+                        كل القطع
+                    </Link>
+                    {sectionCategories.map((c) => {
+                        const images = categoryImageSources(c, []);
+                        return (
+                            <Link
+                                key={c.id}
+                                href={queryLink({ category: c.slug })}
+                                aria-current={value("category") === c.slug ? "page" : undefined}
+                            >
+                                {images.length > 0 && (
+                                    <span className="category-rail-photo" aria-hidden="true">
+                                        <ProductPhoto images={images} name="" sizes="30px" thumbnail />
+                                    </span>
+                                )}
+                                {c.nameAr || c.nameFr}
+                                <small>({c.publishedCount})</small>
+                            </Link>
+                        );
+                    })}
+                </nav>
             </div>
-        }>
-            <ShopContent />
-        </Suspense>
+            <div id="catalog-results" className="catalog-tools-row">
+            <CatalogFilters key={JSON.stringify(raw)} count={active.length}
+                initialOpen={value("filters") === "open" || invalid}>
+                <form
+                    action={`/shop${resultAnchor}`}
+                    method="get"
+                    className="shop-filters catalog-filter-form"
+                    aria-describedby={invalid ? "catalog-filter-error" : undefined}
+                >
+                    {invalid && (
+                        <p id="catalog-filter-error" role="alert" className="shop-filter-error">
+                            تعذر تطبيق هذه الفلاتر. صححوا الفلاتر، بما فيها نطاق السعر، ثم اعرضوا النتائج مجدداً. لم يتم عرض منتجات خارج شروط البحث.
+                        </p>
+                    )}
+                    {sectionKey && <input type="hidden" name="section" value={sectionKey} />}
+                    <div className="filter-form-heading">
+                        <h2>اختاروا التفاصيل المناسبة</h2>
+                        <p>يمكنكم الجمع بين أكثر من فلتر، ثم عرض النتائج.</p>
+                    </div>
+                    <label className="filter-search">
+                        البحث عن منتج
+                        <span className="filter-search-field">
+                            <Search size={18} aria-hidden="true" />
+                            <input
+                                type="search"
+                                name="search"
+                                maxLength={120}
+                                defaultValue={value("search")}
+                                placeholder="اسم المنتج أو كلمة للبحث"
+                            />
+                        </span>
+                    </label>
+                    {category ? (
+                        <input type="hidden" name="category" value={category.slug} />
+                    ) : (
+                        <label>
+                            الفئة
+                            <select
+                                className="store-input"
+                                name="category"
+                                defaultValue={value("category")}
+                            >
+                                <option value="">جميع الفئات</option>
+                                {sectionCategories.map((c) => (
+                                    <option key={c.id} value={c.slug}>
+                                        {c.nameAr || c.nameFr}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                    <label>
+                        المقاس
+                        {suggestedSizes ? (
+                            <select className="store-input" name="size" aria-label="المقاس" aria-describedby="catalog-size-help" defaultValue={sizes.find(size => sizeKey(size) === sizeKey(value("size"))) ?? value("size")}>
+                                <option value="">جميع المقاسات</option>
+                                {value("size") && !sizes.some(size => sizeKey(size) === sizeKey(value("size"))) && <option value={value("size")}>{sizeLabel(value("size"))} — المقاس المحدد</option>}
+                                {sizes.map(size => <option key={size} value={size}>{sizeLabel(size)}</option>)}
+                            </select>
+                        ) : (
+                            <input className="store-input" name="size" aria-label="المقاس" aria-describedby="catalog-size-help" maxLength={40}
+                                defaultValue={value("size")} placeholder="مثلاً 40 أو M" />
+                        )}
+                        <small id="catalog-size-help" className="filter-size-help">عند اختيار مقاس ولون، تظهر القطع التي يتوفر فيها الخياران معاً.</small>
+                    </label>
+                    {(colors.length > 0 || selectedColor) && (
+                        <label>
+                            اللون
+                            <select className="store-input" name="color" defaultValue={selectedColor}>
+                                <option value="">جميع الألوان</option>
+                                {selectedColor && !colors.some(color => color.value === selectedColor) &&
+                                    <option value={selectedColor}>{colorLabel ? `${colorLabel} — درجة محددة` : selectedColor}</option>}
+                                {colors.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                        </label>
+                    )}
+                    <label>
+                        الترتيب
+                        <select
+                            className="store-input"
+                            name="sort"
+                            defaultValue={sort}
+                        >
+                            {Object.entries(sortLabels).map(([v, label]) => (
+                                <option key={v} value={v}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <fieldset className="filter-price-range">
+                        <legend>ميزانيتكم (MAD)</legend>
+                        <div>
+                            <label>
+                                من
+                                <input
+                                    className="store-input"
+                                    type="number"
+                                    inputMode="decimal"
+                                    step="0.01"
+                                    name="minPrice"
+                                    min="0"
+                                    max="1000000"
+                                    defaultValue={value("minPrice")}
+                                    placeholder="0"
+                                />
+                            </label>
+                            <span aria-hidden="true">—</span>
+                            <label>
+                                إلى
+                                <input
+                                    className="store-input"
+                                    type="number"
+                                    inputMode="decimal"
+                                    step="0.01"
+                                    name="maxPrice"
+                                    min="0"
+                                    max="1000000"
+                                    defaultValue={value("maxPrice")}
+                                    placeholder="بدون حد"
+                                />
+                            </label>
+                        </div>
+                    </fieldset>
+                    <label className="filter-stock-choice">
+                        <input
+                            type="checkbox"
+                            name="availability"
+                            value="in-stock"
+                            defaultChecked={value("availability") === "in-stock"}
+                        />
+                        <span>
+                            عرض المنتجات المتوفرة فقط
+                            <small>القطع التي لديها خيار واحد متوفر على الأقل</small>
+                        </span>
+                    </label>
+                    <div className="filter-form-actions">
+                        <button className="btn-primary" type="submit">
+                            عرض النتائج <ArrowUpLeft size={18} aria-hidden="true" />
+                        </button>
+                        <Link href={clearFiltersHref}>مسح الفلاتر</Link>
+                    </div>
+                </form>
+            </CatalogFilters>
+            {result && (
+                    <div className="catalog-results-heading">
+                        <div>
+                            <h2>{category ? "المنتجات" : section?.nameAr || "كل القطع"}</h2>
+                            <p role="status">
+                                {result.total} {result.total === 1 ? "منتج" : "منتجات"}
+                                {!missingPage &&
+                                    result.totalPages > 1 &&
+                                    ` · الصفحة ${result.page} من ${result.totalPages}`}
+                            </p>
+                        </div>
+                        <div className="catalog-result-tools">
+                            {category && (
+                                <details className="collection-sort" key={JSON.stringify(raw)}>
+                                    <summary>
+                                        <span className="collection-sort-prefix">الترتيب:</span> {sortLabels[sort] || sortLabels.newest}
+                                        <ChevronDown size={15} aria-hidden="true" />
+                                    </summary>
+                                    <div role="group" aria-label="ترتيب المنتجات">
+                                        {Object.entries(sortLabels).map(([key, label]) => (
+                                            <Link
+                                                key={key}
+                                                href={queryLink({ sort: key === "newest" ? null : key }) + resultAnchor}
+                                                aria-current={sort === key ? "true" : undefined}
+                                            >
+                                                {label}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </details>
+                            )}
+                            <Link
+                                className={`stock-quick-filter ${value("availability") === "in-stock" ? "is-active" : ""}`}
+                                href={queryLink({
+                                    availability:
+                                        value("availability") === "in-stock" ? null : "in-stock",
+                                }) + resultAnchor}
+                                aria-label={
+                                    value("availability") === "in-stock"
+                                        ? "إلغاء فلتر المتوفر فقط"
+                                        : "المتوفر فقط"
+                                }
+                            >
+                                <Check size={15} aria-hidden="true" />
+                                <span className="stock-quick-label">المتوفر فقط</span>
+                            </Link>
+                        </div>
+                    </div>
+            )}
+            </div>
+            {result && active.length > 0 && (
+                <nav className="active-filter-chips" aria-label="الفلاتر المطبقة">
+                    {active.map((key) => (
+                        <Link
+                            key={key}
+                            href={queryLink({ [key]: null }) + resultAnchor}
+                            aria-label={`إزالة الفلتر: ${chipLabel(key)}`}
+                        >
+                            {key === "color" && /^#[0-9a-f]{6}$/i.test(selectedColor) && (
+                                <span className="filter-color-swatch" style={{ backgroundColor: selectedColor }} aria-hidden="true" />
+                            )}
+                            <span>{chipLabel(key)}</span>
+                            <X size={14} aria-hidden="true" />
+                        </Link>
+                    ))}
+                    <Link className="clear-all-filters" href={clearFiltersHref}>
+                        مسح الكل
+                    </Link>
+                </nav>
+            )}
+
+            {result && (
+                <>
+                    {result.data.length ? (
+                        <div className="catalog-grid">
+                            {result.data.map((p, index) => (
+                                <ProductCard
+                                    product={p}
+                                    key={p.id}
+                                    headingLevel={3}
+                                    eagerImage={index === 0}
+                                    framed
+                                    preferredSize={value("size") || undefined}
+                                    preferredColor={selectedColor || undefined}
+                                    returnTo={queryLink({ page: result.page > 1 ? result.page : null })}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="shop-empty-state">
+                            <Search size={30} aria-hidden="true" />
+                            <h3>
+                                {missingPage
+                                    ? "هذه الصفحة غير متاحة."
+                                    : active.length
+                                      ? "لم نجد القطعة بهذه التفاصيل."
+                                      : "مجموعتنا الجديدة قيد التحضير."}
+                            </h3>
+                            <p>
+                                {missingPage
+                                    ? "ما زالت هناك منتجات تطابق بحثكم. عودوا إلى أول صفحة مع الاحتفاظ بالفلاتر."
+                                    : active.length
+                                      ? "حاولوا إزالة فلتر أو توسيع نطاق السعر."
+                                      : "تواصلوا معنا للاستفسار عن القطع المتوفرة."}
+                            </p>
+                            <Link
+                                className="btn-primary"
+                                href={
+                                    missingPage ? queryLink() : active.length ? clearFiltersHref : "/contact"
+                                }
+                            >
+                                {missingPage
+                                    ? "العودة إلى أول صفحة"
+                                    : active.length
+                                      ? category ? "مسح الفلاتر" : "عرض كل القطع"
+                                      : "تواصلوا معنا"}
+                            </Link>
+                        </div>
+                    )}
+                    {!missingPage && result.totalPages > 1 && (
+                        <nav aria-label="صفحات المنتجات" className="shop-pagination">
+                            {result.page > 1 && (
+                                <Link href={queryLink({ page: result.page - 1 })}>
+                                    الصفحة السابقة
+                                </Link>
+                            )}
+                            <span>
+                                {result.page} / {result.totalPages}
+                            </span>
+                            {result.page < result.totalPages && (
+                                <Link href={queryLink({ page: result.page + 1 })}>
+                                    الصفحة التالية
+                                </Link>
+                            )}
+                        </nav>
+                    )}
+                </>
+            )}
+        </section>
     );
 }

@@ -1,348 +1,617 @@
 "use client";
+import { formatStoreAmount } from "@/lib/store-money";
 
-import { useState, Suspense } from "react";
-
+import { BrandName } from "@/components/BrandingProvider";
+import { CheckoutCityInput } from "./city-input";
+import { checkoutPhoneDigits, formatCheckoutPhone } from "./phone-input";
+import { CheckoutReview } from "@/components/store/CheckoutReview";
+import { OrderReceipt } from "@/components/store/OrderReceipt";
+import { metaPurchase } from "@/lib/meta-pixel";
+import {
+    shippingFee,
+    priceCart,
+    shippingCityLabel,
+    canonicalShippingCity,
+    normalizeShippingPhone,
+} from "@imad-store/shared";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import Link from "next/link";
 import { useCartStore } from "@/store/cart.store";
-import { createOrder } from "@/lib/api";
-import { CheckCircle, Ship, AlertCircle, User, Phone, MapPin, CreditCard, Lock } from "lucide-react";
-
-function CheckoutContent() {
-    const { items, total, clearCart } = useCartStore();
-
-    const [loading, setLoading] = useState(false);
-    const [success, setSuccess] = useState(false);
-    const [orderId, setOrderId] = useState<string | null>(null);
-    const [errorMsg, setErrorMsg] = useState("");
-
-    const [form, setForm] = useState({
+import { createOrder, type AdminOrder } from "@/lib/api";
+import { useShipping } from "@/hooks/useShipping";
+import {
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    ChevronDown,
+    PackageCheck,
+    ShoppingBag,
+    Truck,
+    X,
+} from "lucide-react";
+import { CartLine } from "@/components/store/CartLine";
+import { CartTotals } from "@/components/store/CartTotals";
+import { CartRecoveryNotice } from "@/components/store/CartRecoveryNotice";
+import { CartDeliveryBenefit } from "@/components/store/CartDeliveryBenefit";
+type CheckoutForm = { fullName: string; phone: string; city: string; address: string };
+function checkoutFieldError(field: keyof CheckoutForm, value: string): string {
+    if (field === "fullName") return value.trim().length < 3 ? "أدخلوا الاسم الكامل" : "";
+    if (field === "phone")
+        return normalizeShippingPhone(formatCheckoutPhone(value))
+            ? ""
+            : "أدخلوا رقم هاتف مغربي صالحاً";
+    if (field === "city")
+        return canonicalShippingCity(value) ? "" : "اختاروا مدينة التوصيل من القائمة";
+    return value.trim().length < 5 || value.trim().length > 124
+        ? "أدخلوا العنوان الكامل بين 5 و124 حرفاً"
+        : "";
+}
+export default function CheckoutPage() {
+    const { items, total, clearCart, refreshCart } = useCartStore();
+    const shipping = useShipping(total(), items);
+    const [form, setForm] = useState<CheckoutForm>({
         fullName: "",
         phone: "",
         city: "",
         address: "",
     });
-
-    const handleSubmit = async (e: React.FormEvent) => {
+    const validationAttempted = useRef(false);
+    const touched = useRef(new Set<keyof CheckoutForm>());
+    const [fields, setFields] = useState<Record<string, string>>({});
+    const [error, setError] = useState("");
+    const submissionError = useRef<HTMLParagraphElement>(null);
+    const [submissionErrorVersion, setSubmissionErrorVersion] = useState(0);
+    useEffect(() => {
+        if (submissionErrorVersion <= 0) return;
+        const frame = requestAnimationFrame(() => {
+            submissionError.current?.focus({ preventScroll: true });
+            submissionError.current?.scrollIntoView({ block: "start", behavior: "instant" });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [submissionErrorVersion]);
+    function announceSubmissionError(message: string) {
+        setError(message);
+        setSubmissionErrorVersion((version) => version + 1);
+    }
+    const [busy, setBusy] = useState(false);
+    const [summaryOpen, setSummaryOpen] = useState(false);
+    useEffect(() => {
+        const desktop = window.matchMedia("(min-width: 768px)");
+        const update = () => setSummaryOpen(desktop.matches);
+        update();
+        desktop.addEventListener("change", update);
+        return () => desktop.removeEventListener("change", update);
+    }, []);
+    const [receipt, setReceipt] = useState<AdminOrder | null>(null);
+    const key = useRef("");
+    const submissionLock = useRef(false);
+    const [review, setReview] = useState<string | null>(null);
+    const reviewDialog = useRef<HTMLDialogElement>(null);
+    const direct = shipping.settings?.directSiteConfirmation === true;
+    function reviewSignature(cart = items, amount = shipping.total) {
+        return JSON.stringify({
+            customer: form,
+            amount,
+            items: cart.map((i) => [i.productId, i.variantId, i.price, i.quantity]),
+        });
+    }
+    const reviewReady = review !== null && review === reviewSignature();
+    useEffect(() => {
+        const dialog = reviewDialog.current;
+        if (reviewReady && dialog && !dialog.open) dialog.showModal();
+        if (!reviewReady && dialog?.open) dialog.close();
+    }, [reviewReady]);
+    function editReview() {
+        if (busy) return;
+        setReview(null);
+        requestAnimationFrame(() => document.getElementById("checkout-fullName")?.focus());
+    }
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        let active = true;
+        let checked = false;
+        const check = () => {
+            if (!active || checked) return;
+            checked = true;
+            refreshCart()
+                .then((changed) => {
+                    if (active && changed)
+                        setError(
+                            "تم تحديث تفاصيل المنتجات أو الأسعار أو الكميات. راجعوا ملخص الطلب.",
+                        );
+                })
+                .catch(() => {
+                    if (active) setError("تعذر تحديث السلة. اضغطوا تأكيد الطلب لإعادة التحقق.");
+                });
+        };
+        // The provider restores persisted items after child effects. Checking the
+        // empty server snapshot would otherwise skip the saved basket entirely.
+        const unsubscribe = useCartStore.persist.onFinishHydration(check);
+        if (useCartStore.persist.hasHydrated()) check();
+        return () => {
+            active = false;
+            unsubscribe();
+        };
+    }, [refreshCart]);
+    async function submit(e: React.FormEvent) {
         e.preventDefault();
-        setLoading(true);
-        setErrorMsg("");
-
-        const itemsPayload = items.map((i) => ({
-            productId: i.productId,
-            variantId: i.variantId,
-            quantity: i.quantity,
-            price: i.price,
-            name: i.nameAr || i.nameFr || i.nameEn || "Produit",
-        }));
-
+        if (submissionLock.current) return;
+        validationAttempted.current = true;
+        const errors: Record<string, string> = {};
+        for (const field of Object.keys(form) as (keyof CheckoutForm)[]) {
+            const message = checkoutFieldError(field, form[field]);
+            if (message) errors[field] = message;
+        }
+        setFields(errors);
+        if (Object.keys(errors).length) {
+            requestAnimationFrame(() =>
+                document.getElementById(`checkout-${Object.keys(errors)[0]}`)?.focus(),
+            );
+            return;
+        }
+        submissionLock.current = true;
+        setBusy(true);
+        setError("");
         try {
-            const order = await createOrder({
-                paymentMethod: "COD",
-                customer: {
-                    fullName: form.fullName,
-                    phone: form.phone,
-                    street: form.address,
-                    city: form.city,
-                    region: form.city,
+            const changed = await refreshCart();
+            const freshSettings = (await shipping.retry({ throwOnError: true })).data;
+            if (changed) {
+                setReview(null);
+                announceSubmissionError(
+                    "تغيرت تفاصيل المنتجات أو السعر أو التوفر. راجعوا ملخص الطلب ثم أكدوا مجدداً.",
+                );
+                return;
+            }
+            const cart = useCartStore.getState().items;
+            if (!cart.length || cart.some((i) => i.quantity < 1 || i.quantity > i.stock)) {
+                announceSubmissionError("احذفوا المنتجات غير المتوفرة من السلة قبل المتابعة.");
+                return;
+            }
+            if (!freshSettings) throw new Error("Shipping settings unavailable");
+            if ((freshSettings.directSiteConfirmation === true) !== direct) {
+                setReview(null);
+                announceSubmissionError(
+                    "تغيرت طريقة تأكيد الطلب. راجعوا المعلومات ثم تابعوا مجدداً.",
+                );
+                return;
+            }
+            const subtotal = priceCart(cart).subtotal;
+            const confirmedTotal = subtotal + shippingFee(subtotal, cart, freshSettings);
+            if (shipping.total === null || Math.abs(confirmedTotal - shipping.total) > 0.005) {
+                announceSubmissionError(
+                    "تغيرت رسوم التوصيل. راجعوا الإجمالي الجديد ثم أكدوا مجدداً.",
+                );
+                return;
+            }
+            if (review !== reviewSignature(cart, confirmedTotal)) {
+                setReview(reviewSignature(cart, confirmedTotal));
+                requestAnimationFrame(() =>
+                    document.getElementById("checkout-final-review")?.focus(),
+                );
+                return;
+            }
+            const activeKey = key.current || crypto.randomUUID();
+            key.current = activeKey;
+            const order = await createOrder(
+                {
+                    paymentMethod: "COD",
+                    ...(direct ? { confirmationMode: "SITE" as const } : {}),
+                    aiServiceConsent: false,
+                    expectedTotal: confirmedTotal,
+                    customer: {
+                        fullName: form.fullName.trim(),
+                        phone: formatCheckoutPhone(form.phone).replace(/[\s().-]/g, ""),
+                        city: canonicalShippingCity(form.city)!,
+                        region: canonicalShippingCity(form.city)!,
+                        street: form.address.trim(),
+                    },
+                    items: cart.map((i) => ({
+                        productId: i.productId,
+                        variantId: i.variantId,
+                        quantity: i.quantity,
+                    })),
                 },
-                items: itemsPayload,
-            });
-
-            setOrderId(order.id);
-            setSuccess(true);
+                activeKey,
+            );
+            metaPurchase(order.id, order.totalAmount);
+            if (!order.id) throw new Error("Order receipt unavailable");
+            setReceipt(order);
             clearCart();
-        } catch (err: unknown) {
-            console.error("Order failed:", err);
-            // Surface the real API error if available
-            const axiosErr = err as any;
-            const apiMsg = axiosErr?.response?.data?.error
-                ?? axiosErr?.response?.data?.details?.[0]?.message
-                ?? axiosErr?.message;
-            setErrorMsg(
-                apiMsg
-                    ? `خطأ: ${apiMsg}`
-                    : "فشل في تسجيل طلبكم. برجاء التحقق من البيانات والمحاولة مجدداً."
+            window.scrollTo({ top: 0, behavior: "instant" });
+        } catch (failure) {
+            const response = (
+                failure as {
+                    response?: {
+                        data?: {
+                            error?: string;
+                            details?: { path: (string | number)[]; message: string }[];
+                        };
+                    };
+                }
+            ).response;
+            if (response?.data?.details) {
+                const errors: Record<string, string> = {};
+                for (const issue of response.data.details) {
+                    const field = String(issue.path.at(-1));
+                    errors[field === "street" ? "address" : field] = issue.message;
+                }
+                setFields(errors);
+            }
+            announceSubmissionError(
+                response?.data?.error ||
+                    "تعذر الاتصال. بياناتكم محفوظة هنا، ويمكنكم المحاولة مجدداً.",
             );
         } finally {
-            setLoading(false);
+            submissionLock.current = false;
+            setBusy(false);
         }
+    }
+    const count = items.reduce((sum, item) => sum + item.quantity, 0);
+    const invalidItems = items.some(
+        (item) => item.quantity < 1 || item.quantity > item.stock || !item.stock,
+    );
+    const blocked =
+        busy ||
+        shipping.loading ||
+        shipping.error ||
+        shipping.total === null ||
+        shipping.settings?.codEnabled === false ||
+        invalidItems;
+    const labels = {
+        fullName: "الاسم الكامل",
+        phone: "رقم الهاتف",
+        city: "المدينة",
+        address: "عنوان التوصيل",
     };
-
-    if (success) {
+    const placeholders = {
+        fullName: "الاسم والنسب",
+        phone: "06XXXXXXXX",
+        city: "مثال: الدار البيضاء",
+        address: "الحي، الشارع، رقم المنزل أو الشقة…",
+    };
+    const autocomplete = {
+        fullName: "name",
+        phone: "tel",
+        city: "address-level2",
+        address: "street-address",
+    };
+    function validateField(field: keyof CheckoutForm, value: string) {
+        const message = checkoutFieldError(field, value);
+        setFields((old) => {
+            if ((old[field] || "") === message) return old;
+            const next = { ...old };
+            if (message) next[field] = message;
+            else delete next[field];
+            return next;
+        });
+    }
+    function updateField(field: keyof CheckoutForm, value: string) {
+        const next = field === "phone" ? checkoutPhoneDigits(value) : value;
+        setReview(null);
+        setForm((old) => ({ ...old, [field]: next }));
+        if (validationAttempted.current || touched.current.has(field)) validateField(field, next);
+    }
+    function blurField(field: keyof CheckoutForm) {
+        touched.current.add(field);
+        let value = form[field];
+        if (field === "phone") value = formatCheckoutPhone(value);
+        if (field === "city") {
+            const city = canonicalShippingCity(value);
+            if (city) value = shippingCityLabel(city);
+        }
+        if (value !== form[field]) updateField(field, value);
+        validateField(field, value);
+    }
+    function field(field: keyof typeof form) {
+        const describedBy =
+            [field === "phone" ? "phone-hint" : "", fields[field] ? `${field}-error` : ""]
+                .filter(Boolean)
+                .join(" ") || undefined;
+        const common = {
+            className: "store-input",
+            id: `checkout-${field}`,
+            name: field,
+            autoComplete: autocomplete[field],
+            required: true,
+            disabled: busy,
+            maxLength: field === "address" ? 124 : field === "phone" ? 32 : 120,
+            value: form[field],
+            "aria-invalid": !!fields[field],
+            "aria-describedby": describedBy,
+            placeholder: placeholders[field],
+            onBlur: () => blurField(field),
+            onChange: (
+                event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+            ) => {
+                updateField(field, event.target.value);
+            },
+        };
         return (
-            <div className="min-h-[70vh] flex flex-col justify-center items-center px-4 max-w-lg mx-auto text-center" dir="rtl">
-                <CheckCircle size={56} strokeWidth={1} className="text-emerald-500 mb-8" />
-                <h1 className="text-4xl font-light text-[#1A1A2E] tracking-wide mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                    تم استلام طلبكم
-                </h1>
-                <p className="text-[#9B8E82] text-sm tracking-wide leading-relaxed font-light mb-4">
-                    شكراً لاختياركم IMAD Mode. سيتواصل معكم فريقنا قريباً لتأكيد الطلب.
-                </p>
-                {orderId && (
-                    <p className="text-xs text-[#C9A96E] tracking-widest mb-8">
-                        رقم الطلب: #{orderId.slice(-8).toUpperCase()}
+            <div
+                className={`checkout-field ${field === "address" || field === "city" ? "checkout-field-wide" : ""}`}
+                key={field}
+            >
+                <label htmlFor={`checkout-${field}`}>
+                    {labels[field]} <span aria-hidden="true">*</span>
+                </label>
+                {field === "city" ? (
+                    <CheckoutCityInput
+                        value={form.city}
+                        onChange={(value) => updateField("city", value)}
+                        onBlur={() => blurField("city")}
+                        disabled={busy}
+                        invalid={!!fields.city}
+                        describedBy={describedBy}
+                    />
+                ) : field === "address" ? (
+                    <textarea {...common} rows={2} minLength={5} />
+                ) : (
+                    <input
+                        {...common}
+                        minLength={field === "fullName" ? 3 : undefined}
+                        type={field === "phone" ? "tel" : "text"}
+                        inputMode={field === "phone" ? "tel" : undefined}
+                        dir={field === "phone" ? "ltr" : undefined}
+                    />
+                )}
+                {field === "phone" && (
+                    <p className="checkout-hint" id="phone-hint">
+                        رقم مغربي: <bdi dir="ltr">05 / 06 / 07</bdi> أو <bdi dir="ltr">+212</bdi>.
+                        يمكنكم لصق الرقم.
                     </p>
                 )}
-                <a
-                    href={`https://wa.me/212660560522?text=${encodeURIComponent("السلام عليكم، أؤكد طلبي رقم " + (orderId?.slice(-8).toUpperCase() ?? ""))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-3 bg-[#25D366] text-white text-sm tracking-[0.1em] font-bold py-4 px-12 rounded-full shadow-lg hover:bg-[#128C7E] hover:scale-105 transition-all duration-300 mb-6"
-                >
-                    <span className="text-xl">💬</span> تأكيد الطلب عبر الواتساب
-                </a>
-                <a
-                    href="/"
-                    className="inline-block bg-[#1A1A2E] text-white text-[10px] tracking-[0.25em] uppercase font-bold py-4 px-10 hover:bg-[#C9A96E] transition-colors duration-300"
-                >
-                    العودة للرئيسية
-                </a>
+                {field === "address" && (
+                    <p className="checkout-hint">الحي، الشارع ورقم المنزل أو الشقة.</p>
+                )}
+                {fields[field] && (
+                    <p id={`${field}-error`} className="checkout-field-error">
+                        {fields[field]}
+                    </p>
+                )}
             </div>
         );
     }
-
-    if (items.length === 0) {
-        return (
-            <div className="min-h-[60vh] flex flex-col justify-center items-center px-4 max-w-lg mx-auto text-center" dir="rtl">
-                <p className="text-3xl font-light text-[#1A1A2E] tracking-wide mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                    حقيبة التسوق فارغة
-                </p>
-                <p className="text-[#9B8E82] text-xs uppercase tracking-widest font-light mb-8">
-                    تصفحي مجموعاتنا الراقية لأحدث التصاميم
-                </p>
-                <a
-                    href="/shop"
-                    className="inline-block bg-[#1A1A2E] text-white text-[10px] tracking-[0.25em] uppercase font-bold py-4 px-10 hover:bg-[#C9A96E] transition-colors duration-300"
-                >
-                    تسوقي الآن
-                </a>
-            </div>
-        );
-    }
-
-    const formFields: Array<{
-        key: keyof typeof form;
-        label: string;
-        type: string;
-        placeholder: string;
-        colSpan?: number;
-        icon: React.ReactNode;
-        required?: boolean;
-    }> = [
-        {
-            key: "fullName",
-            label: "الاسم الكامل",
-            type: "text",
-            placeholder: "ياسمين العلمي",
-            icon: <User size={14} />,
-            required: true,
-        },
-        {
-            key: "phone",
-            label: "رقم الهاتف",
-            type: "tel",
-            placeholder: "+212 600-000000",
-            icon: <Phone size={14} />,
-            required: true,
-        },
-        {
-            key: "city",
-            label: "المدينة",
-            type: "text",
-            placeholder: "الدار البيضاء",
-            icon: <MapPin size={14} />,
-            required: true,
-        },
-        {
-            key: "address",
-            label: "عنوان التوصيل",
-            type: "text",
-            placeholder: "شارع المسيرة، رقم 4",
-            colSpan: 2,
-            icon: <MapPin size={14} />,
-            required: true,
-        },
-    ];
-
+    if (receipt) return <OrderReceipt order={receipt} />;
     return (
-        <div className="max-w-[1300px] mx-auto px-6 md:px-12 py-16 md:py-24" dir="rtl">
-            <div className="text-center mb-16">
-                <p className="text-[#C9A96E] text-[10px] tracking-[0.3em] uppercase mb-4">Haute Couture Modeste</p>
-                <h1 className="text-4xl md:text-5xl font-light text-[#1A1A2E] tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                    إتمام الطلب
-                </h1>
-                <div className="w-[100px] h-px bg-[#C9A96E]/20 mx-auto mt-6" />
-                <p className="text-[10px] text-[#9B8E82] tracking-widest uppercase mt-4">
-                    لا حاجة لإنشاء حساب
-                </p>
-            </div>
-
-            <div className="grid lg:grid-cols-12 gap-16 items-start">
-                {/* ─── Form Pane ───────────────────────────────────── */}
-                <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-12">
-                    {errorMsg && (
-                        <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 text-red-700 text-xs tracking-wide">
-                            <AlertCircle size={16} className="shrink-0" />
-                            <span>{errorMsg}</span>
-                        </div>
-                    )}
-
-                    <div>
-                        <h2 className="text-xs tracking-[0.2em] uppercase font-bold text-[#1A1A2E] mb-8 border-b border-[#C9A96E]/10 pb-4">
-                            01. معلومات التوصيل
-                        </h2>
-                        <div className="grid md:grid-cols-2 gap-x-6 gap-y-6">
-                            {formFields.map((f) => (
-                                <div key={f.key} className={f.colSpan === 2 ? "md:col-span-2" : ""}>
-                                    <label className="flex items-center gap-2 text-[9px] tracking-[0.2em] uppercase font-medium text-[#C9A96E] mb-2">
-                                        {f.icon} {f.label} {f.required && "*"}
-                                    </label>
-                                    <input
-                                        type={f.type}
-                                        required={f.required}
-                                        placeholder={f.placeholder}
-                                        value={form[f.key]}
-                                        onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                                        className="w-full bg-[#FDFAF6] border border-[#1A1A2E]/10 px-5 py-4 text-xs tracking-wide text-[#1A1A2E] outline-none transition-colors hover:border-[#1A1A2E]/30 focus:border-[#C9A96E] focus:bg-white placeholder:text-[#9B8E82]/50 placeholder:text-xs"
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div>
-                        <h2 className="text-xs tracking-[0.2em] uppercase font-bold text-[#1A1A2E] mb-8 border-b border-[#C9A96E]/10 pb-4">
-                            02. طريقة الدفع
-                        </h2>
-                        <div className="space-y-3">
-                            {/* Active option — Cash on Delivery */}
-                            <label
-                                className="flex items-center justify-between p-6 border border-[#C9A96E] bg-[#fbf8f3] cursor-pointer"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <div className="flex items-center gap-4">
-                                    <input
-                                        type="radio"
-                                        name="payment"
-                                        value="COD"
-                                        checked
-                                        readOnly
-                                        className="accent-[#C9A96E] w-4 h-4 cursor-pointer"
-                                    />
-                                    <div>
-                                        <p className="font-medium text-xs text-[#1A1A2E] tracking-wider uppercase">
-                                            الدفع عند الاستلام
-                                        </p>
-                                        <p className="text-[10px] text-[#9B8E82] font-light mt-1">
-                                            ادفعي نقداً عند استلام الطلب
-                                        </p>
-                                    </div>
-                                </div>
-                                <Ship size={20} strokeWidth={1} className="text-[#C9A96E]" />
-                            </label>
-
-                            {/* Disabled — Card payment coming soon */}
-                            <div
-                                role="group"
-                                aria-disabled="true"
-                                className="relative flex items-center justify-between p-6 border border-dashed border-[#1A1A2E]/15 bg-[#FDFAF6]/40 cursor-not-allowed select-none opacity-60"
-                            >
-                                <div className="flex items-center gap-4">
-                                    <input
-                                        type="radio"
-                                        name="payment"
-                                        value="CARD"
-                                        disabled
-                                        aria-disabled="true"
-                                        tabIndex={-1}
-                                        onChange={(e) => e.preventDefault()}
-                                        onClick={(e) => e.preventDefault()}
-                                        className="accent-[#C9A96E] w-4 h-4 cursor-not-allowed"
-                                    />
-                                    <div>
-                                        <p className="font-medium text-xs text-[#1A1A2E]/60 tracking-wider uppercase">
-                                            بطاقة بنكية
-                                        </p>
-                                        <p className="text-[10px] text-[#9B8E82] font-light mt-1">
-                                            قريباً
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[9px] tracking-[0.2em] uppercase font-bold text-white bg-[#1A1A2E] px-3 py-1">
-                                        قريباً
-                                    </span>
-                                    <CreditCard size={20} strokeWidth={1} className="text-[#1A1A2E]/30" />
-                                </div>
-                                <Lock size={12} className="absolute top-3 end-3 text-[#9B8E82]/60" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="group w-full relative flex items-center justify-center bg-[#1A1A2E] text-white text-[10px] md:text-[11px] font-bold tracking-[0.25em] py-5 px-8 uppercase overflow-hidden hover:bg-[#C9A96E] transition-colors duration-500 disabled:opacity-50"
-                    >
-                        {loading ? "جاري الإرسال..." : "تأكيد الطلب"}
-                    </button>
-                </form>
-
-                {/* ─── Summary Pane ─────────────────────────────────── */}
-                <div className="lg:col-span-5 lg:sticky lg:top-28">
-                    <div className="border border-[#C9A96E]/20 bg-[#FDFAF6] p-8 md:p-10 shadow-sm relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-full h-[3px] bg-[#C9A96E]" />
-
-                        <h2 className="text-[#1A1A2E] font-light text-2xl tracking-wide mb-8 border-b border-[#C9A96E]/10 pb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                            ملخص الطلب
-                        </h2>
-
-                        <div className="divide-y divide-[#C9A96E]/10 max-h-[300px] overflow-y-auto pr-2">
-                            {items.map((item) => (
-                                <div key={item.variantId} className="flex justify-between items-center py-4 text-xs">
-                                    <div className="text-start pr-4">
-                                        <p className="text-[#1A1A2E] font-semibold tracking-wide truncate max-w-[200px]">
-                                            {item.nameAr}
-                                        </p>
-                                        <p className="text-[10px] text-[#9B8E82] uppercase mt-1">
-                                            الكمية {item.quantity}
-                                        </p>
-                                    </div>
-                                    <span className="font-medium text-[#1A1A2E] select-all shrink-0">
-                                        {(item.price * item.quantity).toFixed(2)} MAD
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="border-t border-[#C9A96E]/15 mt-6 pt-6 space-y-4">
-                            <div className="flex justify-between items-center text-xs text-[#9B8E82] tracking-wide">
-                                <span>الشحن</span>
-                                <span className="uppercase text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5">
-                                    يُحسب لاحقاً
-                                </span>
-                            </div>
-                            <div className="flex justify-between items-center border-t border-[#C9A96E]/10 pt-4">
-                                <span className="text-xs uppercase tracking-widest font-semibold text-[#1A1A2E]">المجموع</span>
-                                <span className="text-xl font-bold text-[#C9A96E]">
-                                    {total().toFixed(2)} MAD
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+        <section className={`page-shell checkout-page checkout-workspace${reviewReady ? " checkout-review-step" : ""}`}>
+            <Link href="/shop" className="checkout-back">
+                <ArrowRight size={16} aria-hidden="true" />
+                العودة إلى المتجر
+            </Link>
+            <div className="checkout-heading">
+                <div>
+                    <p className="eyebrow"><BrandName original="IMAD" /> · الخطوة الأخيرة</p>
+                    <h1>{reviewReady ? "راجعوا الطلب والتوصيل." : "طلبكم، بكل وضوح."}</h1>
+                    <p>{reviewReady ? "تأكدوا من تفاصيل منتجاتكم ورسوم التوصيل قبل تأكيد الطلب." : "راجعوا اختياراتكم وأضيفوا عنوانكم. لا حاجة لإنشاء حساب."}</p>
                 </div>
+                <span className="checkout-cod-badge">
+                    <PackageCheck size={20} aria-hidden="true" />
+                    الدفع عند الاستلام
+                </span>
             </div>
-        </div>
-    );
-}
-
-export default function CheckoutPage() {
-    return (
-        <Suspense fallback={
-            <div className="min-h-[85vh] flex items-center justify-center bg-[#FDFAF6]">
-                <p className="text-xs tracking-[0.2em] text-[#C9A96E] uppercase animate-pulse">جاري التحميل...</p>
-            </div>
-        }>
-            <CheckoutContent />
-        </Suspense>
+            {!!items.length && (
+                <ol className="checkout-steps" aria-label="خطوات الطلب">
+                    <li>
+                        <Check size={16} aria-hidden="true" />
+                        الحقيبة
+                    </li>
+                    <li aria-current={!reviewReady ? "step" : undefined}>
+                        <span>2</span>التفاصيل
+                    </li>
+                    <li aria-current={reviewReady ? "step" : undefined}>
+                        <span>3</span>مراجعة الطلب والتوصيل
+                    </li>
+                </ol>
+            )}
+            <CartRecoveryNotice />
+            {!items.length ? (
+                <div className="checkout-empty">
+                    <ShoppingBag size={38} aria-hidden="true" />
+                    <h2>حقيبتكم تنتظر اختياراتكم.</h2>
+                    <p>أضيفوا منتجاً من المتجر قبل إتمام الطلب.</p>
+                    <Link className="btn-primary" href="/shop">
+                        اكتشفوا المجموعة <ArrowLeft size={18} aria-hidden="true" />
+                    </Link>
+                </div>
+            ) : (
+                <div className="checkout-layout">
+                    <form
+                        onSubmit={submit}
+                        noValidate
+                        className="checkout-form checkout-details-form"
+                        aria-busy={busy}
+                    >
+                        {error && !reviewReady && (
+                            <p
+                                ref={submissionError}
+                                role="alert"
+                                tabIndex={-1}
+                                className="checkout-alert checkout-submission-error"
+                            >
+                                {error}
+                            </p>
+                        )}
+                        {invalidItems && (
+                            <p role="alert" className="checkout-alert">
+                                احذفوا المنتجات غير المتوفرة من ملخص الطلب للمتابعة.{" "}
+                                <button
+                                    type="button"
+                                    className="text-link"
+                                    disabled={busy}
+                                    onClick={() => useCartStore.getState().openCart()}
+                                >
+                                    مراجعة الحقيبة
+                                </button>
+                            </p>
+                        )}
+                        <div hidden={reviewReady}>
+                        <fieldset className="checkout-field-section" disabled={busy}>
+                            <legend>
+                                <span>01</span>معلومات التواصل
+                            </legend>
+                            <p className="checkout-section-note">
+                                {direct
+                                    ? "نستخدم هذه المعلومات لمعالجة الطلب والتوصيل."
+                                    : "نستخدم هذه المعلومات لتأكيد الطلب وتوضيح تفاصيله."}
+                            </p>
+                            <div className="checkout-fields">
+                                {field("fullName")}
+                                {field("phone")}
+                            </div>
+                        </fieldset>
+                        <fieldset className="checkout-field-section" disabled={busy}>
+                            <legend>
+                                <span>02</span>عنوان التوصيل
+                            </legend>
+                            <div className="checkout-fields">
+                                {field("city")}
+                                {field("address")}
+                            </div>
+                        </fieldset>
+                        <div className="checkout-payment">
+                            <span className="checkout-payment-check">
+                                <Check size={17} aria-hidden="true" />
+                            </span>
+                            <PackageCheck size={24} aria-hidden="true" />
+                            <div>
+                                <h2>الدفع عند الاستلام</h2>
+                                <p>راجعوا المبلغ الكامل قبل تأكيد الطلب.</p>
+                            </div>
+                        </div>
+                        {shipping.error && (
+                            <p role="alert" className="checkout-alert">
+                                تعذر تحميل رسوم التوصيل.{" "}
+                                <button
+                                    type="button"
+                                    className="text-link"
+                                    onClick={() => shipping.retry()}
+                                >
+                                    إعادة المحاولة
+                                </button>
+                            </p>
+                        )}
+                        {shipping.settings?.codEnabled === false && (
+                            <p role="alert" className="checkout-alert">
+                                الطلب بالدفع عند الاستلام متوقف مؤقتاً.
+                            </p>
+                        )}
+                        <p className="checkout-policy">
+                            قبل التأكيد، اطلعوا على <Link href="/delivery">التوصيل</Link> و
+                            <Link href="/returns">الاستبدال والإرجاع</Link> و
+                            <Link href="/privacy">الخصوصية</Link>.
+                        </p>
+                        </div>
+                        <dialog ref={reviewDialog} className="order-receipt-dialog checkout-confirm-dialog"
+                            aria-label="مراجعة الطلب والتوصيل"
+                            onCancel={(event) => { event.preventDefault(); if (!busy) editReview(); }}>
+                            <header className="order-receipt-header">
+                                <h2>راجعوا الطلب والتوصيل.</h2>
+                                <button type="button" className="order-receipt-close" disabled={busy} aria-label="إغلاق المراجعة وتعديل الطلب" onClick={editReview}><X size={22} /></button>
+                            </header>
+                        {reviewReady && <div className="order-receipt-body">
+                            <CheckoutReview
+                                customer={form}
+                                items={items}
+                                subtotal={total()}
+                                shipping={shipping}
+                                direct={direct}
+                                disabled={busy}
+                                onEdit={editReview}
+                            />
+                            {error && <p ref={submissionError} role="alert" tabIndex={-1} className="checkout-alert checkout-submission-error">{error}</p>}
+                            <div className="checkout-confirm-actions">
+                                <p><span className="checkout-confirm-shipping">رسوم التوصيل <bdi>{shipping.fee === null || shipping.error ? "—" : `${formatStoreAmount(shipping.fee)} MAD`}</bdi></span><strong><bdi>{shipping.total === null || shipping.error ? "—" : `${formatStoreAmount(shipping.total)} MAD`}</bdi></strong><small>الإجمالي شامل التوصيل</small></p>
+                                <button type="submit" className="btn-primary" disabled={blocked}>{busy ? "جارٍ التحقق والحفظ…" : "أؤكد طلبي"}<ArrowLeft size={18} aria-hidden="true" /></button>
+                            </div>
+                        </div>}
+                        </dialog>
+                        <div className="checkout-submit-bar" hidden={reviewReady}>
+                            <p>
+                                <span className="checkout-visible-shipping">رسوم التوصيل <bdi>{shipping.fee === null || shipping.error ? "—" : `${formatStoreAmount(shipping.fee)} MAD`}</bdi></span>
+                                <span>المبلغ عند الاستلام</span>
+                                <strong dir="ltr">
+                                    {invalidItems || shipping.error || shipping.total === null
+                                        ? "—"
+                                        : formatStoreAmount(shipping.total)}{" "}
+                                    <small>MAD</small>
+                                </strong>
+                            </p>
+                            <button type="submit" className="btn-primary" disabled={blocked}>
+                                {busy
+                                    ? "جارٍ التحقق والحفظ…"
+                                    : reviewReady ? "أؤكد طلبي" : "مراجعة الطلب"}
+                                <ArrowLeft size={18} aria-hidden="true" />
+                            </button>
+                        </div>
+                        <p className="checkout-submit-note">
+                            ستظهر لكم رسالة التأكيد بعد تسجيل الطلب بنجاح.
+                        </p>
+                    </form>
+                    <aside hidden={reviewReady} className="checkout-summary checkout-review" aria-label="ملخص الطلب">
+                        <details
+                            className="checkout-order-disclosure"
+                            open={summaryOpen}
+                            onToggle={(event) => setSummaryOpen(event.currentTarget.open)}
+                        >
+                            <summary aria-label="عرض أو إخفاء ملخص الطلب">
+                                <ShoppingBag size={20} aria-hidden="true" />
+                                <span className="checkout-summary-label">
+                                    <strong>
+                                        ملخص طلبكم <small>{count} قطعة</small>
+                                    </strong>
+                                    <small>
+                                        {summaryOpen ? "إخفاء التفاصيل" : "عرض المنتجات والتوصيل"}
+                                    </small>
+                                </span>
+                                <span className="checkout-compact-total" aria-live="polite">
+                                    {invalidItems ? (
+                                        "راجعوا الحقيبة"
+                                    ) : shipping.loading ? (
+                                        "جارٍ الحساب…"
+                                    ) : shipping.error || shipping.total === null ? (
+                                        "بانتظار رسوم التوصيل"
+                                    ) : (
+                                        <bdi>
+                                            {formatStoreAmount(shipping.total)} <small>MAD</small>
+                                        </bdi>
+                                    )}
+                                    <small>شامل التوصيل</small>
+                                </span>
+                                <ChevronDown size={18} aria-hidden="true" />
+                            </summary>
+                            <div className="checkout-summary-content">
+                                <div className="checkout-summary-items" aria-label="منتجات الطلب وتعديل الكمية">
+                                    {items.map((item) => (
+                                        <CartLine key={item.variantId} item={item} disabled={busy} />
+                                    ))}
+                                </div>
+                                <CartDeliveryBenefit
+                                    subtotal={total()}
+                                    shipping={shipping}
+                                    needsReview={invalidItems}
+                                />
+                                <CartTotals
+                                    subtotal={total()}
+                                    shipping={shipping}
+                                    needsReview={invalidItems}
+                                />
+                                <p className="checkout-summary-note">
+                                    <Truck size={18} aria-hidden="true" />
+                                    رسوم التوصيل ضمن الإجمالي أعلاه.
+                                </p>
+                                <button
+                                    type="button"
+                                    className="checkout-edit-bag"
+                                    disabled={busy}
+                                    onClick={() => useCartStore.getState().openCart()}
+                                >
+                                    فتح الحقيبة
+                                </button>
+                            </div>
+                        </details>
+                    </aside>
+                </div>
+            )}
+        </section>
     );
 }

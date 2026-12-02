@@ -1,0 +1,25 @@
+## Finition mobile et prix — 26 novembre 2026
+
+Candidat : contexte Femme/Homme conservé après effacement des critères, titre compact sur mobile, disponibilité explicitement libellée et contrôles tactiles à 320 px. Prix publics harmonisés par un formateur d’affichage seul ; ne pas localiser les nombres d’API, de paiements, de champs numériques ou des événements Meta. Statistiques : parcours détaillé repliable, réponses incomplètes rejetées, dernière lecture de même période conservée après échec. Photos et palette actuelles conservées, aucune migration ou modification de données commerciales. Guide docs/STOREFRONT_DISPLAY.md ; recettes/publication privées suivies dans outputs/mobile-delivery-finish-20261126. L’existence des fonctions ne vaut pas validation des e-mails réels, d’un coffre indépendant, des informations juridiques ou d’un vrai téléphone.
+
+## Livraison autonome et bilan de préparation — 25 novembre 2026
+
+Candidat : profil autonome à trois arguments sans UUID CRM, propriétaire de boutique lié à une base vide et CRM bloqué dans ce mode ; variante CRM conservée. Migration 20261125230000_standalone_store rend seulement companyId nullable, sans modifier les identités existantes. La garde de base vide couvre aussi tous les registres POS. Premier administrateur transactionnel, nom propre, contacts sociaux/WhatsApp vides, aucun Pixel et confirmation sur le site en autonome. Ne pas transformer le mode d’une base remplie par simple changement d’environnement.
+
+Kit source complet avec packages/glob-compat, configuration npm sûre et guides portables ; exclusion du journal d’exploitation. Bilan privé GET settings/readiness protégé par settings.manage, sans écriture ou secret, MFA du compte courant uniquement. Santé publique operations/health : état minimal sans comptes ni volumes. Reçu hors serveur facultatif via IMAD_OFFSITE_STATUS_FILE, fichier régulier non modifiable par groupe/autres, date vérifiée de moins de 36 heures. Un SMTP configuré n’atteste jamais la réception d’un e-mail. Licence principale de réserve des droits existants, pas de concession publique MIT ; modèles de remise, notices et inventaire des dépendances à joindre.
+
+Recette et publication suivies dans outputs/resale-completion-20261125 sur DATA. Aucun vrai colis, remboursement, test d’e-mail ou enrôlement MFA pour la recette. Les informations juridiques inconnues et secrets absents ne doivent pas être inventés ; ne jamais cocher les politiques du marchand à sa place. Les tarifs, photos, comptes, paiements, stock, files et historiques de la boutique active sont conservés.
+
+## Sauvegarde chiffrée hors serveur — 25 novembre 2026
+
+Outil scripts/offsite-recovery.py : archive age incluant dump PostgreSQL, photos, profils privés, code compatible et inventaire facultatif des droits ; clé secrète séparée. Recette sur un nouveau cluster local sans écoute TCP, sans profil exécuté ni worker. Manifestes et photos vérifiés, toutes les tables et séquences empreintées, références photos et déchiffrement des réglages contrôlés ; cluster arrêté puis copies claires supprimées. Échec d’arrêt : conserver la copie privée pour examen. Aucune restauration sur la base active. Guide docs/RECOVERY_OPERATIONS.md ; données fictives exclusivement en CI. La copie ponctuelle DATA n’est pas une sauvegarde cloud automatique ; destination durable, rétention, surveillance et clé de récupération indépendante à convenir avant une offre de service. Preuves privées : outputs/offsite-recovery-20261125 sur DATA.
+
+## Personnalisation publique — 25 novembre 2026
+
+Section Paramètres → Identité de la boutique : nom, logos clair/sombre importés, couleurs principale/accent/fond et coordonnées publiques, aperçu privé et publication explicite. Valeurs par défaut IMAD conservées sans surcharge de palette ; distinction entre e-mail public, SMTP et identité juridique. Écriture protégée par settings.manage et révision atomique, relecture après réponse perdue. Migration additive 20261125190000_store_branding : nouvelle table seule, aucun enregistrement initial. Les commandes, paiements, stock, photos, transporteur, CRM, Pixel et comptes MFA restent inchangés. Guide docs/STORE_BRANDING.md. Tests/publication suivis sur DATA dans outputs/store-branding-20261125.
+
+# Imad Store — AI Development Guide
+
+The Git repository is the source of truth for code and checked-in project context. Read `docs/PROJECT_MEMORY.md`, `docs/CURRENT_STATUS.md`, and `docs/ROADMAP.md` before work. Verify state against actual code and tests; these documents may be stale.
+
+Never commit `.env*`, secrets, customer information, backups, MongoDB dumps, unredacted reports, or generated build artifacts. No destructive database operations or `prisma db push` on the active MongoDB database. Treat webhook delivery as a real external action. Do not create or resend orders without explicit consent, and preserve historical outbox cutoff. Prefer audit → candidate → backup → tests → explicit apply → rollback, with a unique TXT report for each script run. The local source path is deployment-specific and is not a portable repository path.

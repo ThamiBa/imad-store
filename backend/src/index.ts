@@ -1,101 +1,22 @@
 import "dotenv/config";
-import express, { Application } from "express";
-import cors from "cors";
-import helmet from "helmet";
-import morgan from "morgan";
-import rateLimit from "express-rate-limit";
-import "express-async-errors";
-
-import { authRoutes } from "./routes/auth.routes";
-import { productRoutes } from "./routes/product.routes";
-import { categoryRoutes } from "./routes/category.routes";
-import { orderRoutes, notificationRoutes } from "./routes/order.routes";
-import { paymentRoutes } from "./routes/payment.routes";
-import { addressRoutes } from "./routes/address.routes";
-import { settingsRoutes } from "./routes/settings.routes";
-import { telegramRoutes } from "./routes/telegram.routes";
-import { errorMiddleware } from "./middleware/error.middleware";
+import app from "./app";
 import { syncSheetsToDatabase } from "./lib/notifications";
-import { ensureProductionData } from "./lib/seedAdmin";
-
-const app: Application = express();
+import { processDeskcommOutbox } from "./lib/deskcomm-outbox";
+import { processOlivraisonQueue } from "./lib/olivraison";
+const { startHostedOlivraisonWorker } = require("../../scripts/hosted-olivraison-worker.cjs");
+const stopCarrier = startHostedOlivraisonWorker({ tick: processOlivraisonQueue });
+const stopAccessMail = require("../../scripts/hosted-auth-mail-worker.cjs").startHostedAuthMailWorker();
 const PORT = process.env.PORT ?? 4000;
-
-// ─── Global Middleware ───────────────────────────────────────────────────────
-app.use(helmet());
-app.use(
-    cors({
-        origin: (process.env.CORS_ORIGIN ?? "http://localhost:3000").split(","),
-        credentials: true,
-    })
-);
-app.use(morgan("dev"));
-
-// raw body for Stripe webhooks — must come BEFORE express.json()
-app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
-
-app.use(express.json());
-
-// ─── Health Check ────────────────────────────────────────────────────────────
-app.get("/health", (_req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
+export const server = app.listen(PORT, () => {
+    const address = server.address();
+    const port = address && typeof address === "object" ? address.port : PORT;
+    console.log(`Imad Store API running on http://localhost:${port}`);
 });
-
-app.get("/", (_req, res) => {
-    res.json({ message: "Imad Store API is running. Please use /api for endpoints." });
-});
-
-// ─── One-time Seed Trigger (manual, safe to call anytime) ────────────────────
-app.get("/api/seed", async (req, res) => {
-    try {
-        const clean = req.query.clean === "true";
-        await ensureProductionData(clean);
-        res.json({ success: true, message: `Production data seeded/verified successfully. (clean=${clean})` });
-    } catch (err: any) {
-        res.status(500).json({ success: false, error: err.message });
-    }
-});
-
-// ─── Rate Limiting ───────────────────────────────────────────────────────────
-const IS_DEV = process.env.NODE_ENV !== "production";
-const orderRateLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    // In development: effectively unlimited (10 000 requests).
-    // In production: strict 50 requests per 15 min per IP.
-    max: IS_DEV ? 10_000 : 50,
-    skip: () => IS_DEV, // Skip the limiter entirely in dev — no 429s during testing
-    message: "تم تجاوز الحد الأقصى للطلبات. يرجى المحاولة لاحقاً.",
-    standardHeaders: true,
-    legacyHeaders: false,
-});
-
-// ─── Routes ──────────────────────────────────────────────────────────────────
-app.use("/api/auth", authRoutes);
-app.use("/api/products", productRoutes);
-app.use("/api/categories", categoryRoutes);
-app.use("/api/orders", orderRateLimiter, orderRoutes);
-app.use("/api/notifications", notificationRoutes);
-app.use("/api/payments", paymentRoutes);
-app.use("/api/telegram", telegramRoutes);
-app.use("/api/addresses", addressRoutes);
-app.use("/api/settings", settingsRoutes);
-
-// ─── Error Handler ───────────────────────────────────────────────────────────
-app.use(errorMiddleware);
-
-// ─── Start ───────────────────────────────────────────────────────────────────
-app.listen(PORT, async () => {
-    console.log(`🚀 Imad Store API running on http://localhost:${PORT}`);
-    // Auto-seed admin + sample data on every boot (idempotent — safe no-op if data is valid)
-    await ensureProductionData();
-});
-
-// ─── Background Workers ──────────────────────────────────────────────────────
-// Google Sheets → DB sync (polls every 30s)
+server.once("close", () => { void stopCarrier(); void stopAccessMail(); });
 setInterval(() => {
-    syncSheetsToDatabase().catch((err) =>
-        console.error("Sheets → DB sync worker error:", err)
-    );
+    syncSheetsToDatabase().catch(() => console.error("Sheets sync failed"));
 }, 30_000);
-
+setInterval(() => {
+    processDeskcommOutbox().catch(() => console.error("CRM worker failed"));
+}, 15_000);
 export default app;
